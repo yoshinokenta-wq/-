@@ -352,8 +352,8 @@ class GeminiBridge
   def fetch_evaluation_from_gemini(eval_rules, transcript_text)
     return fallback_evaluation('APIキーが設定されていないか、モックモードです。') if @api_key.nil? || @api_key.strip.empty?
 
-    # ★ 評価用モデルを最新の gemini-3.8-flash に変更
-    eval_model = ENV['GEMINI_EVAL_MODEL'] || 'gemini-3.8-flash'
+    # ★ 評価用モデルを存在する正しいモデル名に変更します
+    eval_model = ENV['GEMINI_EVAL_MODEL'] || 'gemini-1.5-flash'
     uri = URI("https://generativelanguage.googleapis.com/v1beta/models/#{eval_model}:generateContent?key=#{@api_key}")
 
     prompt = <<~PROMPT
