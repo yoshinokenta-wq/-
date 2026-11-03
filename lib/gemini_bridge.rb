@@ -352,10 +352,12 @@ class GeminiBridge
   def fetch_evaluation_from_gemini(eval_rules, transcript_text)
     return fallback_evaluation('APIキーが設定されていないか、モックモードです。') if @api_key.nil? || @api_key.strip.empty?
 
-    # ★ 評価用モデルを存在する正しいモデル名に変更します
     eval_model = ENV['GEMINI_EVAL_MODEL'] || 'gemini-1.5-flash'
-    uri = URI("https://generativelanguage.googleapis.com/v1beta/models/#{eval_model}:generateContent?key=#{@api_key}")
+    # ★ "models/" の重複を防ぐためにプレフィックスを削除する処理を追加
+    eval_model = eval_model.sub(/^models\//, '')
 
+    uri = URI("https://generativelanguage.googleapis.com/v1beta/models/#{eval_model}:generateContent?key=#{@api_key}")
+    
     prompt = <<~PROMPT
       #{eval_rules}
 
