@@ -56,8 +56,18 @@
     "page_title": "単語帳モード",
     "title": "単語帳モード",
     "lead": "面接で頻出する言葉を、クリックして意味と読みを確認できます。",
-    "back_to_modes": "← モード選択に戻る"
+    "back_to_modes": "← モード選択に戻る",
+    "reading_label": "読み: ",
+    "meaning_label": "意味: ",
+    "example_label": "例: ",
+    "shibou_meaning": "なぜその学校を志望したのか、その理由。",
+    "pr_meaning": "自分の強みや特色を相手に伝えること。",
+    "manner_meaning": "社会で守るべき礼儀や行動の決まり。",
+    "kanyou_meaning": "他人の違いを広く受け入れる心。",
+    "sekimu_meaning": "自分の役割に対して責任を持つこと。",
+    "kensan_meaning": "ひたすら努力すること。"
   },
+  
   "difficulty_select": {
     "page_title": "難易度選択",
     "title": "難易度選択",
