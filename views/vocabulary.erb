@@ -5,6 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="vocab.page_title">単語帳モード</title>
 <link rel="stylesheet" href="/style.css">
+<style>
+.vocab-container {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
+}
+
+.vocab-list {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 32px;
+  align-items: start;
+}
+
+.vocab-item {
+  background-image: url("/images/kami.png");
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vocab-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.vocab-word {
+  padding: 18px 24px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #1f2937;
+  cursor: pointer;
+  list-style: none;
+}
+
+.vocab-body {
+  padding: 0 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: #374151;
+}
+
+@media (max-width: 768px) {
+  .vocab-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
 </head>
 <body>
 
@@ -18,26 +80,33 @@
   </select>
 </div>
 
-<div class="full-screen-container">
-  <h2 class="difficulty-title" data-i18n="vocab.title">単語帳モード</h2>
-  <p class="page-lead" data-i18n="vocab.lead">面接で頻出する言葉を、クリックして意味と読みを確認できます。</p>
+<div class="full-screen-container" style="justify-content: center;">
+  <div class="vocab-container">
+    <h2 class="difficulty-title" data-i18n="vocab.title">単語帳モード</h2>
 
-  <div class="vocab-list">
-    <% @vocabulary.each do |item| %>
-    <details class="vocab-item">
-      <summary class="vocab-word"><%= item[:word] %></summary>
-      <div class="vocab-body">
-        <div class="vocab-reading" data-i18n-prefix="vocab.reading">読み: <%= item[:reading] %></div>
-        <div class="vocab-meaning" data-i18n-prefix="vocab.meaning">意味: <%= item[:meaning] %></div>
-        <% if item[:example] %>
-        <div class="vocab-example">例: <%= item[:example] %></div>
-        <% end %>
-      </div>
-    </details>
-    <% end %>
+    <div class="vocab-list">
+      <% @vocabulary.each do |item| %>
+      <details class="vocab-item">
+        <summary class="vocab-word"><%= item[:word] %></summary>
+        <div class="vocab-body">
+          <div class="vocab-reading">
+            <span data-i18n="vocab.reading_label">読み: </span><%= item[:reading] %>
+          </div>
+          <div class="vocab-meaning">
+            <span data-i18n="vocab.meaning_label">意味: </span><span data-i18n="vocab.<%= item[:id] %>_meaning"><%= item[:meaning] %></span>
+          </div>
+          <% if item[:example] %>
+          <div class="vocab-example">
+            <span data-i18n="vocab.example_label">例: </span><%= item[:example] %>
+          </div>
+          <% end %>
+        </div>
+      </details>
+      <% end %>
+    </div>
+
+    <a href="/modes" class="back-link" data-i18n="vocab.back_to_modes">← モード選択に戻る</a>
   </div>
-
-  <a href="/modes" class="back-link" data-i18n="vocab.back_to_modes">← モード選択に戻る</a>
 </div>
 
 <!-- 共通の多言語切り替えスクリプト -->
