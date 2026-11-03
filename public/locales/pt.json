@@ -56,7 +56,16 @@
     "page_title": "Modo de Vocabulário",
     "title": "Modo de Vocabulário",
     "lead": "Clique nas palavras frequentes em entrevistas para verificar seus significados e leituras.",
-    "back_to_modes": "← Voltar à Seleção de Modo"
+    "back_to_modes": "← Voltar à Seleção de Modo",
+    "reading_label": "Leitura: ",
+    "meaning_label": "Significado: ",
+    "example_label": "Exemplo: ",
+    "shibou_meaning": "O motivo pelo qual você se candidatou a essa escola.",
+    "pr_meaning": "Comunicar seus pontos fortes e características aos outros.",
+    "manner_meaning": "Regras de etiqueta e comportamento a serem seguidas na sociedade.",
+    "kanyou_meaning": "Uma mente aberta que aceita as diferenças dos outros.",
+    "sekimu_meaning": "Assumir a responsabilidade pelo seu próprio papel.",
+    "kensan_meaning": "Trabalhar duro e se esforçar para melhorar."
   },
   "difficulty_select": {
     "page_title": "Seleção de Dificuldade",
