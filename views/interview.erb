@@ -26,7 +26,7 @@
       <img src="/images/mouth_close.png" alt="">
       <img src="/images/Culcture.png" alt="">
       <img src="/images/hukurou.png" alt="">
-      <img src="/images/hukuroudemo.png" alt=""> <!-- 追加 -->
+      <img src="/images/hukuroudemo.png" alt="">
       <img src="/images/kuchibashi1.png" alt="">
       <img src="/images/kuchibashi2.png" alt="">
     </div>
@@ -34,7 +34,7 @@
     <div class="speech-bubble">
       <div class="bubble-header">面接官</div>
       <div class="bubble-content" id="interviewer-text">
-        準備ができたら「音声対話スタート」を押してください。
+        準備ができたら下の「面接を開始する」ボタンを押してください。
       </div>
     </div>
 
@@ -44,7 +44,6 @@
     </div>
 
     <div class="coach-panel hidden" id="coach-panel">
-      <!-- ▼ ここを hukuroudemo.pngに変更 ▼ -->
       <img class="coach-avatar" src="/images/hukuroudemo.png" alt="コーチ">
       <div class="coach-bubble">
         <div class="coach-bubble-title">フクロウ先生からアドバイス</div>
@@ -54,9 +53,26 @@
   </main>
 
   <footer class="interview-footer">
-    <div class="input-section">
-      <button type="button" class="send-btn" id="mic-btn">音声対話スタート</button>
-      <a href="/modes" class="btn-secondary">モード選択に戻る</a>
+    <div class="input-section" style="flex-direction: column; align-items: stretch; gap: 10px; width: 100%;">
+      <!-- ▼ 最初に出る「面接を開始する」ボタン ▼ -->
+      <button type="button" class="send-btn" id="start-interview-btn" style="background-color: #10b981; color: white; font-size: 16px; padding: 12px; border-radius: 8px; border: none; cursor: pointer;">▶ 面接を開始する</button>
+
+      <!-- ▼ 面接開始後に表示される入力エリア（最初は非表示） ▼ -->
+      <div id="interview-controls" style="display: none; flex-direction: column; gap: 10px;">
+        <textarea id="user-input-text" rows="3" placeholder="「🎤 音声入力を始める」を押して話すと、ここに文字起こしされます。必要に応じて手直ししてください。" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 15px; resize: vertical; box-sizing: border-box;"></textarea>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="send-btn" id="btn-start-speech">🎤 音声入力を始める</button>
+            <button type="button" class="btn-secondary" id="btn-stop-speech" disabled>⏹️ 認識停止</button>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="send-btn" id="btn-send-answer" style="background-color: #4f46e5; color: white;">📤 送信して回答する</button>
+            <button type="button" class="send-btn" id="end-call-btn" style="background-color: #ef4444; color: white;">面接を終了する</button>
+            <a href="/modes" class="btn-secondary">モード選択に戻る</a>
+          </div>
+        </div>
+      </div>
     </div>
   </footer>
 </div>
@@ -64,7 +80,6 @@
 <div class="eval-modal hidden" id="eval-modal">
   <div class="eval-window">
     <div class="eval-header">
-      <!-- ▼ ここを hukuroudemo.pngに変更 ▼ -->
       <img src="/images/hukuroudemo.png" alt="コーチ">
       <h2>面接評価結果</h2>
     </div>
