@@ -1,11 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const startInterviewBtn = document.getElementById('start-interview-btn');
-  const interviewControls = document.getElementById('interview-controls');
-  const btnStartSpeech = document.getElementById('btn-start-speech');
-  const btnStopSpeech = document.getElementById('btn-stop-speech');
-  const btnSendAnswer = document.getElementById('btn-send-answer');
-  const endCallBtn = document.getElementById('end-call-btn');
-  const userInputText = document.getElementById('user-input-text');
+  // ▼ 本番モード用のしきい値設定（ここを変更して感度を調整） ▼
+  const REAL_MODE_SILENCE_THRESHOLD = 0.08; // 雑音対策で少し高め（0.08）に設定
+  const REAL_MODE_SILENCE_DURATION_MS = 600; // 発話終了とみなす無音時間（ミリ秒）
+
+  const config = window.INTERVIEW_CONFIG || { mode: 'practice', difficulty: 'normal' };
+  const isPracticeMode = config.mode === 'practice';
+
+  // 共通要素
   const interviewerText = document.getElementById('interviewer-text');
   const avatar = document.querySelector('.interviewer-avatar');
   const mouthImage = document.getElementById('interviewer-mouth');
@@ -14,8 +15,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const modeTitle = document.getElementById('mode-title');
   const difficultyBadge = document.getElementById('difficulty-badge');
 
-  const config = window.INTERVIEW_CONFIG || { mode: 'practice', difficulty: 'normal' };
-  const isPracticeMode = config.mode === 'practice';
+  // 練習モード用要素
+  const startInterviewBtn = document.getElementById('start-interview-btn');
+  const interviewControls = document.getElementById('interview-controls');
+  const btnStartSpeech = document.getElementById('btn-start-speech');
+  const btnStopSpeech = document.getElementById('btn-stop-speech');
+  const btnSendAnswer = document.getElementById('btn-send-answer');
+  const endCallBtn = document.getElementById('end-call-btn');
+  const userInputText = document.getElementById('user-input-text');
+
+  // 本番モード用要素
+  const micBtn = document.getElementById('mic-btn');
+
+  if (!startInterviewBtn && !micBtn) {
+    console.error('開始ボタン（start-interview-btn / mic-btn）がHTML内に見つかりません');
+    return;
+  }
 
   const MODE_LABELS = { practice: '練習モード', real: '本番モード' };
   if (modeTitle) modeTitle.textContent = MODE_LABELS[config.mode] || '面接';
@@ -23,8 +38,12 @@ document.addEventListener('DOMContentLoaded', () => {
     difficultyBadge.textContent = `難易度：${String(config.difficulty).toUpperCase()}`;
   }
 
+  let isConnected = false;
   let ws = null;
+  let mediaStream = null;
+  let recorder = null;
   let player = null;
+  let silenceTimer = null;
   let currentResponseText = '';
   let isAITalking = false;
   let mouthTimer = null;
@@ -75,7 +94,6 @@ document.addEventListener('DOMContentLoaded', () => {
     modal.classList.remove('hidden');
   }
 
-  // 音声プレイヤー
   function buildAudioPlayer() {
     return {
       audioContext: null,
@@ -208,22 +226,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // WebSocket接続の開始
-  function connectWebSocket() {
-    player = buildAudioPlayer();
-
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${location.host}/ws` +
-      `?mode=${encodeURIComponent(config.mode)}` +
-      `&difficulty=${encodeURIComponent(config.difficulty)}`;
-
-    ws = new WebSocket(wsUrl);
-
-    ws.onopen = () => {
-      console.log('WebSocket接続確立：面接官が質問を準備します');
-    };
-
-    ws.onmessage = async (event) => {
+  function handleServerMessage(event) {
+    return (async () => {
       let messageData;
       try {
         if (event.data instanceof Blob) {
@@ -264,122 +268,417 @@ document.addEventListener('DOMContentLoaded', () => {
       if (messageData.audio_chunks && Array.isArray(messageData.audio_chunks)) {
         setInterviewerMouthState(true);
         for (const chunk of messageData.audio_chunks) {
-          if (chunk && chunk.data) {
+          if (chunk && chunk.data && player) {
             player.enqueuePcmChunk(chunk.data);
           }
         }
       }
 
       if (messageData.turn_complete) {
-        avatar.classList.remove('talking');
+        avatar && avatar.classList.remove('talking');
         isAITalking = false;
         setInterviewerMouthState(false);
         if (player) player.flush();
-        userInputText.placeholder = '「🎤 音声入力を始める」を押して話してください。';
+        if (isPracticeMode && userInputText) {
+          userInputText.placeholder = '「🎤 音声入力を始める」を押して話してください。';
+        }
       }
-    };
-
-    ws.onerror = (err) => {
-      console.error('WebSocketエラー:', err);
-    };
-
-    ws.onclose = () => {
-      console.log('WebSocket切断');
-    };
+    })();
   }
 
-  // --- 音声認識（Web Speech API） ---
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
+  // ==========================================
+  // 練習モード（音声入力 → 文字起こし → 送信）
+  // ==========================================
+  if (isPracticeMode) {
+    function connectPracticeWebSocket() {
+      player = buildAudioPlayer();
 
-  if (SpeechRecognition) {
-    recognition = new SpeechRecognition();
-    recognition.lang = 'ja-JP';
-    recognition.interimResults = true;
-    recognition.continuous = false;
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${location.host}/ws` +
+        `?mode=${encodeURIComponent(config.mode)}` +
+        `&difficulty=${encodeURIComponent(config.difficulty)}`;
 
-    recognition.onresult = (event) => {
-      let transcript = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
-      }
-      userInputText.value = transcript;
-    };
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        isConnected = true;
+        console.log('練習モード: WebSocket接続確立');
+      };
+      ws.onmessage = handleServerMessage;
+      ws.onerror = (err) => console.error('WebSocketエラー:', err);
+      ws.onclose = () => {
+        isConnected = false;
+        console.log('練習モード: WebSocket切断');
+      };
+    }
 
-    recognition.onend = () => {
-      btnStartSpeech.disabled = false;
-      btnStopSpeech.disabled = true;
-    };
-  } else {
-    btnStartSpeech.disabled = true;
-    userInputText.placeholder = 'お使いのブラウザは音声認識に対応していません。手動で入力してください。';
-  }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
 
-  // 「面接を開始する」ボタンが押されたとき
-  if (startInterviewBtn) {
-    startInterviewBtn.addEventListener('click', () => {
-      startInterviewBtn.style.display = 'none';
-      interviewControls.style.display = 'flex';
-      connectWebSocket();
-    });
-  }
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ja-JP';
+      recognition.interimResults = true;
+      recognition.continuous = false;
 
-  // 音声入力開始
-  if (btnStartSpeech) {
-    btnStartSpeech.addEventListener('click', () => {
-      if (recognition) {
-        userInputText.value = '';
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        if (userInputText) userInputText.value = transcript;
+      };
+
+      recognition.onend = () => {
+        if (btnStartSpeech) btnStartSpeech.disabled = false;
+        if (btnStopSpeech) btnStopSpeech.disabled = true;
+      };
+    } else if (userInputText) {
+      if (btnStartSpeech) btnStartSpeech.disabled = true;
+      userInputText.placeholder = 'お使いのブラウザは音声認識に対応していません。手動で入力してください。';
+    }
+
+    if (startInterviewBtn) {
+      startInterviewBtn.addEventListener('click', () => {
+        startInterviewBtn.style.display = 'none';
+        if (interviewControls) interviewControls.style.display = 'flex';
+        connectPracticeWebSocket();
+      });
+    }
+
+    if (btnStartSpeech) {
+      btnStartSpeech.addEventListener('click', () => {
+        if (!recognition) return;
+        if (userInputText) userInputText.value = '';
         try {
           recognition.start();
           btnStartSpeech.disabled = true;
-          btnStopSpeech.disabled = false;
+          if (btnStopSpeech) btnStopSpeech.disabled = false;
         } catch (e) {
           console.error(e);
         }
-      }
-    });
-  }
+      });
+    }
 
-  // 音声入力停止
-  if (btnStopSpeech) {
-    btnStopSpeech.addEventListener('click', () => {
-      if (recognition) {
+    if (btnStopSpeech) {
+      btnStopSpeech.addEventListener('click', () => {
+        if (!recognition) return;
         recognition.stop();
-        btnStartSpeech.disabled = false;
+        if (btnStartSpeech) btnStartSpeech.disabled = false;
         btnStopSpeech.disabled = true;
-      }
-    });
+      });
+    }
+
+    if (btnSendAnswer) {
+      btnSendAnswer.addEventListener('click', () => {
+        const textToSend = userInputText ? userInputText.value.trim() : '';
+        if (!textToSend) {
+          alert('送信するテキストを入力するか、音声入力を行ってください。');
+          return;
+        }
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          alert('サーバーと接続されていません。');
+          return;
+        }
+        ws.send(JSON.stringify({
+          type: 'text',
+          text: textToSend
+        }));
+        if (userInputText) userInputText.value = '';
+        if (interviewerText) interviewerText.textContent = '面接官からの返答を待っています...';
+      });
+    }
+
+    if (endCallBtn) {
+      endCallBtn.addEventListener('click', () => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'stop' }));
+        }
+      });
+    }
+
+    return;
   }
 
-  // 「送信して回答する」ボタン
-  if (btnSendAnswer) {
-    btnSendAnswer.addEventListener('click', () => {
-      const textToSend = userInputText.value.trim();
-      if (!textToSend) {
-        alert('送信するテキストを入力するか、音声入力を行ってください。');
-        return;
+  // ==========================================
+  // 本番モード（以前のリアルタイム音声対話 + しきい値調整）
+  // ==========================================
+  function buildRecorder() {
+    return {
+      targetSampleRate: 16000,
+      mimeType: 'audio/pcm;rate=16000',
+      audioContext: null,
+      mediaStream: null,
+      sourceNode: null,
+      processorNode: null,
+      silenceThreshold: REAL_MODE_SILENCE_THRESHOLD,
+      silenceDurationMs: REAL_MODE_SILENCE_DURATION_MS,
+      bufferSize: 2048,
+      isRecording: false,
+      isSpeaking: false,
+      silenceStartTimestamp: null,
+      waitingForModel: false,
+      preRollChunks: [],
+      maxPreRollCount: 6,
+      onAudioData: () => {},
+      onTurnComplete: () => {},
+
+      async start() {
+        if (this.isRecording) return;
+
+        this.mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        this.audioContext = new AudioContextClass();
+        if (this.audioContext.state === 'suspended') {
+          await this.audioContext.resume();
+        }
+
+        this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
+        this.processorNode = this.audioContext.createScriptProcessor(this.bufferSize, 1, 1);
+        this.processorNode.onaudioprocess = (event) => {
+          if (!this.isRecording) return;
+          const inputData = event.inputBuffer.getChannelData(0);
+          this.process(inputData, event.inputBuffer.sampleRate);
+        };
+
+        const silenceGain = this.audioContext.createGain();
+        silenceGain.gain.value = 0;
+        this.sourceNode.connect(this.processorNode);
+        this.processorNode.connect(silenceGain);
+        silenceGain.connect(this.audioContext.destination);
+
+        this.isRecording = true;
+        this.isSpeaking = false;
+        this.waitingForModel = false;
+        this.silenceStartTimestamp = null;
+        this.preRollChunks = [];
+      },
+
+      stop() {
+        this.isRecording = false;
+        this.isSpeaking = false;
+        this.waitingForModel = false;
+        this.silenceStartTimestamp = null;
+        this.preRollChunks = [];
+
+        if (this.processorNode) {
+          this.processorNode.disconnect();
+          this.processorNode = null;
+        }
+        if (this.sourceNode) {
+          this.sourceNode.disconnect();
+          this.sourceNode = null;
+        }
+        if (this.audioContext && this.audioContext.state !== 'closed') {
+          this.audioContext.close();
+          this.audioContext = null;
+        }
+        if (this.mediaStream) {
+          this.mediaStream.getTracks().forEach((track) => track.stop());
+          this.mediaStream = null;
+        }
+      },
+
+      process(floatData, actualSampleRate) {
+        let sumSquares = 0;
+        for (let i = 0; i < floatData.length; i++) {
+          sumSquares += floatData[i] * floatData[i];
+        }
+        const rms = Math.sqrt(sumSquares / floatData.length);
+
+        const resampled = this.downsampleTo16k(floatData, actualSampleRate);
+        const pcm16 = new Int16Array(resampled.length);
+        for (let i = 0; i < resampled.length; i++) {
+          const s = Math.max(-1, Math.min(1, resampled[i]));
+          pcm16[i] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
+        }
+
+        const base64Audio = this.int16ToBase64(pcm16);
+        this.handleVAD(rms, base64Audio);
+      },
+
+      handleVAD(rms, base64Audio) {
+        const now = Date.now();
+
+        if (this.waitingForModel) {
+          if (rms >= this.silenceThreshold * 1.5) {
+            this.waitingForModel = false;
+            this.isSpeaking = true;
+            this.silenceStartTimestamp = null;
+            this.onAudioData(base64Audio, this.mimeType);
+          }
+          return;
+        }
+
+        if (rms >= this.silenceThreshold) {
+          if (!this.isSpeaking) {
+            this.isSpeaking = true;
+            this.silenceStartTimestamp = null;
+            for (const chunk of this.preRollChunks) {
+              this.onAudioData(chunk, this.mimeType);
+            }
+            this.preRollChunks = [];
+          }
+
+          this.silenceStartTimestamp = null;
+          this.onAudioData(base64Audio, this.mimeType);
+        } else if (this.isSpeaking) {
+          if (!this.silenceStartTimestamp) {
+            this.silenceStartTimestamp = now;
+          }
+
+          const elapsed = now - this.silenceStartTimestamp;
+          if (elapsed <= 150) {
+            this.onAudioData(base64Audio, this.mimeType);
+          }
+
+          if (elapsed >= this.silenceDurationMs) {
+            this.isSpeaking = false;
+            this.waitingForModel = true;
+            this.silenceStartTimestamp = null;
+            this.onTurnComplete();
+          }
+        } else {
+          this.preRollChunks.push(base64Audio);
+          if (this.preRollChunks.length > this.maxPreRollCount) {
+            this.preRollChunks.shift();
+          }
+        }
+      },
+
+      downsampleTo16k(floatData, sampleRate) {
+        if (sampleRate === this.targetSampleRate) return floatData;
+
+        const ratio = sampleRate / this.targetSampleRate;
+        const outputLength = Math.max(1, Math.floor(floatData.length / ratio));
+        const output = new Float32Array(outputLength);
+
+        for (let i = 0; i < outputLength; i++) {
+          const sourceIndex = Math.min(floatData.length - 1, Math.floor(i * ratio));
+          output[i] = floatData[sourceIndex];
+        }
+        return output;
+      },
+
+      int16ToBase64(pcm16) {
+        let binary = '';
+        const bytes = new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength);
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return window.btoa(binary);
       }
-
-      if (!ws || ws.readyState !== WebSocket.OPEN) {
-        alert('サーバーと接続されていません。');
-        return;
-      }
-
-      ws.send(JSON.stringify({
-        type: 'text',
-        text: textToSend
-      }));
-
-      userInputText.value = '';
-      interviewerText.textContent = '面接官からの返答を待っています...';
-    });
+    };
   }
 
-  // 「面接を終了する」ボタン
-  if (endCallBtn) {
-    endCallBtn.addEventListener('click', () => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'stop' }));
+  async function startLiveSession() {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('このブラウザはマイク機能をサポートしていません');
+      }
+
+      player = buildAudioPlayer();
+      recorder = buildRecorder();
+      recorder.onAudioData = (base64Data, mimeType) => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'audio', data: base64Data, mimeType: mimeType }));
+        }
+      };
+      recorder.onTurnComplete = () => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'turn_complete' }));
+        }
+      };
+
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, sampleRate: 16000 }
+      });
+
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${location.host}/ws` +
+        `?mode=${encodeURIComponent(config.mode)}` +
+        `&difficulty=${encodeURIComponent(config.difficulty)}`;
+
+      ws = new WebSocket(wsUrl);
+      ws.onopen = async () => {
+        isConnected = true;
+        if (micBtn) {
+          micBtn.classList.add('recording');
+          micBtn.style.backgroundColor = '#ff4d4d';
+          micBtn.textContent = '通話終了';
+        }
+        try {
+          await recorder.start();
+        } catch (err) {
+          console.error('[App] Recorder start failed:', err);
+          stopLiveSession();
+        }
+      };
+
+      ws.onmessage = handleServerMessage;
+
+      ws.onerror = (err) => {
+        console.error('WebSocketエラー:', err);
+        stopLiveSession();
+      };
+
+      ws.onclose = () => {
+        stopLiveSession();
+      };
+    } catch (e) {
+      console.error('マイクの取得または接続に失敗しました:', e);
+      alert('マイクの取得または接続に失敗しました: ' + e.message);
+      stopLiveSession();
+    }
+  }
+
+  function stopLiveSession() {
+    if (isConnected && ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'stop' }));
+    }
+
+    isConnected = false;
+    if (micBtn) {
+      micBtn.classList.remove('recording');
+      micBtn.style.backgroundColor = '';
+      micBtn.textContent = '音声対話スタート';
+    }
+    avatar && avatar.classList.remove('talking');
+    isAITalking = false;
+    setInterviewerMouthState(false);
+
+    if (silenceTimer) {
+      clearTimeout(silenceTimer);
+      silenceTimer = null;
+    }
+
+    if (recorder) {
+      recorder.stop();
+      recorder = null;
+    }
+    if (player) {
+      player.stop();
+      player = null;
+    }
+    if (mediaStream) {
+      mediaStream.getTracks().forEach((track) => track.stop());
+      mediaStream = null;
+    }
+  }
+
+  if (micBtn) {
+    micBtn.addEventListener('click', () => {
+      if (!isConnected) {
+        startLiveSession();
+      } else {
+        stopLiveSession();
       }
     });
   }
