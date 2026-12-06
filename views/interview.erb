@@ -99,6 +99,7 @@
         <div class="bubble-title">アドバイス</div>
         <div class="bubble-body" id="eval-advice">アドバイスを読み込んでいます...</div>
       </div>
+      <div id="eval-save-notice" style="display: none; margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #eef2ff; border: 1px solid #c7d2fe; color: #1e293b; font-size: 14px;"></div>
     </div>
     <div class="eval-footer">
       <a href="/modes" class="btn-secondary">モード選択に戻る</a>
@@ -110,7 +111,8 @@
 <script>
   window.INTERVIEW_CONFIG = {
     mode: "<%= @mode %>",
-    difficulty: "<%= @difficulty %>"
+    difficulty: "<%= @difficulty %>",
+    loggedIn: <%= @user ? 'true' : 'false' %>
   };
 </script>
 <script src="/script.js"></script>
