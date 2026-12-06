@@ -34,7 +34,7 @@ class GeminiBridge
       '実際の面接らしく、まずは自己紹介や志望動機などの質問を1つずつ投げかけてください。'
   end
 
-  attr_reader :browser_ws, :gemini_client, :is_open, :setup_completed
+  attr_reader :browser_ws, :gemini_client, :is_open, :setup_completed, :user_id, :user_profile
 
   def initialize(browser_ws, options = {})
     @browser_ws = browser_ws
@@ -43,6 +43,9 @@ class GeminiBridge
     @voice = options[:voice] || ENV['GEMINI_VOICE'] || DEFAULT_VOICE
     @mode = (options[:mode] || ENV['GEMINI_MODE'] || 'practice').to_s
     @difficulty = (options[:difficulty] || ENV['GEMINI_DIFFICULTY'] || 'normal').to_s.downcase
+    @user_id = options[:user_id]
+    @user_profile = options[:user_profile]
+    @on_evaluation_saved = options[:on_evaluation_saved]
     @system_prompt = options[:system_prompt] || build_system_prompt
     @logger = options[:logger] || Logger.new($stdout)
     @gemini_client = nil
@@ -85,6 +88,27 @@ class GeminiBridge
     end
   end
 
+  def build_user_profile_section
+    return nil unless @user_profile.is_a?(Hash)
+
+    name = @user_profile['name'].to_s.strip
+    country = @user_profile['country_of_origin'].to_s.strip
+    language = @user_profile['native_language'].to_s.strip
+    years = @user_profile['years_in_japan'].to_s.strip
+    department = @user_profile['target_department'].to_s.strip
+
+    lines = ['【応募者プロフィール情報】']
+    lines << "名前: #{name}（面接中は「#{name}さん」など適切な呼び方で話しかけてください）" unless name.empty?
+    lines << "出身国: #{country}" unless country.empty?
+    lines << "母国語: #{language}" unless language.empty?
+    lines << "在日年数: #{years}" unless years.empty?
+    lines << "志望校の学科: #{department}" unless department.empty?
+    return nil if lines.size == 1
+
+    lines << '※これらのプロフィール背景も踏まえ、志望学科や日本語・在日経験に沿った自然な質問や対応を行ってください。'
+    lines.join("\n")
+  end
+
   def build_system_prompt
     base = self.class.default_system_prompt
     mode_label = MODE_LABELS.fetch(@mode, '練習モード')
@@ -99,7 +123,11 @@ class GeminiBridge
       "【#{mode_label}の進め方】#{mode_instruction}"
     ]
 
-    "#{base}\n\n#{conditions.join("\n")}"
+    profile_section = build_user_profile_section
+    parts = [base, conditions.join("\n")]
+    parts << profile_section if profile_section
+
+    parts.join("\n\n")
   end
 
   def start
@@ -349,8 +377,25 @@ class GeminiBridge
 
         score_text, advice_text = fetch_evaluation_from_gemini(eval_rules, transcript_text)
 
+        saved = false
+        if @user_id && @on_evaluation_saved
+          begin
+            @on_evaluation_saved.call(
+              user_id: @user_id,
+              mode: @mode,
+              difficulty: @difficulty,
+              score_text: score_text,
+              advice_text: advice_text
+            )
+            saved = true
+          rescue => save_err
+            @logger.error("[GeminiBridge] Failed to save evaluation: #{save_err.message}")
+          end
+        end
+
         notify_browser({
           type: 'evaluation',
+          saved: saved,
           result: {
             score_text: score_text,
             advice_text: advice_text
@@ -360,6 +405,7 @@ class GeminiBridge
         @logger.error("[GeminiBridge] Error in background evaluation thread: #{e.class} - #{e.message}")
         notify_browser({
           type: 'evaluation',
+          saved: false,
           result: {
             score_text: '評価の取得中にエラーが発生しました。',
             advice_text: "サーバーログをご確認ください（#{e.message}）。"
