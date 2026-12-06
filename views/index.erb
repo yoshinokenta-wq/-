@@ -6,6 +6,32 @@
 <title data-i18n="app.page_title">面接練習 - トップ</title>
 <link rel="stylesheet" href="/style.css">
 <style>
+  .top-left-auth {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .auth-nav-btn {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  .auth-nav-btn.primary {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+  }
   /* 画面右上に言語選択セレクトボックスを配置するスタイル */
   .language-container {
     position: absolute;
@@ -24,6 +50,15 @@
 </style>
 </head>
 <body>
+
+<!-- 左上：ログイン / マイページ -->
+<div class="top-left-auth">
+  <% if @user %>
+    <a href="/mypage" class="auth-nav-btn primary">マイページ（<%= @user['name'] %>）</a>
+  <% else %>
+    <a href="/login" class="auth-nav-btn">ログイン</a>
+  <% end %>
+</div>
 
 <!-- 言語切り替えセレクトボックス -->
 <div class="language-container">
