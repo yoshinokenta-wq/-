@@ -1,27 +1,42 @@
 # frozen_string_literal: true
 
-require 'sqlite3'
+require 'pg'
 require 'bcrypt'
-require 'fileutils'
+
+begin
+  require 'dotenv'
+  # 現在の作業ディレクトリ、またはアプリルート付近の .env を探して読み込む
+  candidates = [
+    File.expand_path('.env', Dir.pwd),
+    File.expand_path('../.env', __dir__),
+    File.expand_path('../../.env', __dir__)
+  ]
+  env_file = candidates.find { |path| File.exist?(path) }
+  Dotenv.load(env_file) if env_file
+rescue LoadError
+  # dotenv が読み込めない場合でも環境変数 DATABASE_URL があれば動作可能
+end
 
 module AppDatabase
-  DB_PATH = ENV.fetch('DATABASE_PATH', File.expand_path('../db/interview_app.db', __dir__))
-
   module_function
 
-  def connection
-    FileUtils.mkdir_p(File.dirname(DB_PATH))
-    db = SQLite3::Database.new(DB_PATH)
-    db.results_as_hash = true
-    db.execute('PRAGMA foreign_keys = ON;')
-    setup_schema(db)
-    db
+  def database_url
+    url = ENV['DATABASE_URL'].to_s.strip
+    raise '環境変数 DATABASE_URL が設定されていません。.env に Neon の接続URLを設定してください。' if url.empty?
+
+    url
   end
 
-  def setup_schema(db)
-    db.execute(<<~SQL)
+  def connection
+    conn = PG.connect(database_url)
+    setup_schema(conn)
+    conn
+  end
+
+  def setup_schema(conn)
+    conn.exec(<<~SQL)
       CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         email TEXT NOT NULL UNIQUE,
         password_digest TEXT NOT NULL,
         name TEXT NOT NULL,
@@ -33,9 +48,9 @@ module AppDatabase
       );
     SQL
 
-    db.execute(<<~SQL)
+    conn.exec(<<~SQL)
       CREATE TABLE IF NOT EXISTS evaluations (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL,
         mode TEXT NOT NULL,
         difficulty TEXT NOT NULL,
@@ -49,33 +64,44 @@ module AppDatabase
 
   def normalize_row(row)
     return nil unless row
-    row.transform_keys(&:to_s)
+
+    normalized = row.transform_keys(&:to_s)
+    normalized['id'] = normalized['id'].to_i if normalized.key?('id') && !normalized['id'].nil?
+    normalized['user_id'] = normalized['user_id'].to_i if normalized.key?('user_id') && !normalized['user_id'].nil?
+    normalized
   end
 
   def find_user_by_id(id)
     return nil if id.nil?
-    db = connection
-    puts "[DB Debug] DB_PATH=#{DB_PATH} searching id=#{id.inspect} (to_i=#{id.to_i})"
-    row = db.get_first_row(
-      'SELECT id, email, name, country_of_origin, native_language, years_in_japan, target_department, created_at FROM users WHERE id = ?',
+
+    conn = connection
+    puts "[DB Debug] Neon PostgreSQL searching id=#{id.inspect} (to_i=#{id.to_i})"
+    res = conn.exec_params(
+      'SELECT id, email, name, country_of_origin, native_language, years_in_japan, target_department, created_at FROM users WHERE id = $1 LIMIT 1',
       [id.to_i]
     )
+    row = res.ntuples.zero? ? nil : res[0]
     puts "[DB Debug] row=#{row.inspect}"
     normalize_row(row)
   rescue => e
     warn "[DB Debug] find_user_by_id error: #{e.class} - #{e.message}"
     nil
   ensure
-    db&.close
+    conn&.close
   end
 
   def find_user_by_email(email)
     return nil if email.nil? || email.strip.empty?
-    db = connection
-    row = db.get_first_row('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [email.strip])
+
+    conn = connection
+    res = conn.exec_params(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1',
+      [email.strip]
+    )
+    row = res.ntuples.zero? ? nil : res[0]
     normalize_row(row)
   ensure
-    db&.close
+    conn&.close
   end
 
   def create_user(email:, password:, name:)
@@ -89,17 +115,19 @@ module AppDatabase
     digest = BCrypt::Password.create(password)
     now = Time.now.strftime('%Y-%m-%d %H:%M:%S')
 
-    db = connection
-    db.execute(
+    conn = connection
+    res = conn.exec_params(
       <<~SQL,
         INSERT INTO users (email, password_digest, name, created_at)
-        VALUES (?, ?, ?, ?)
+        VALUES ($1, $2, $3, $4)
+        RETURNING id
       SQL
       [clean_email, digest, clean_name, now]
     )
-    find_user_by_id(db.last_insert_row_id)
+    new_id = res[0]['id'].to_i
+    find_user_by_id(new_id)
   ensure
-    db&.close
+    conn&.close
   end
 
   def authenticate_user(email:, password:)
@@ -114,16 +142,16 @@ module AppDatabase
     clean_name = name.to_s.strip
     raise ArgumentError, '名前は必須です' if clean_name.empty?
 
-    db = connection
-    db.execute(
+    conn = connection
+    conn.exec_params(
       <<~SQL,
         UPDATE users
-        SET name = ?,
-            country_of_origin = ?,
-            native_language = ?,
-            years_in_japan = ?,
-            target_department = ?
-        WHERE id = ?
+        SET name = $1,
+            country_of_origin = $2,
+            native_language = $3,
+            years_in_japan = $4,
+            target_department = $5
+        WHERE id = $6
       SQL
       [
         clean_name,
@@ -136,18 +164,19 @@ module AppDatabase
     )
     find_user_by_id(user_id)
   ensure
-    db&.close
+    conn&.close
   end
 
   def save_evaluation(user_id:, mode:, difficulty:, score_text:, advice_text:)
     return nil if user_id.nil?
 
     now = Time.now.strftime('%Y-%m-%d %H:%M:%S')
-    db = connection
-    db.execute(
+    conn = connection
+    res = conn.exec_params(
       <<~SQL,
         INSERT INTO evaluations (user_id, mode, difficulty, score_text, advice_text, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id
       SQL
       [
         user_id.to_i,
@@ -158,20 +187,21 @@ module AppDatabase
         now
       ]
     )
-    db.last_insert_row_id
+    res[0]['id'].to_i
   ensure
-    db&.close
+    conn&.close
   end
 
   def list_evaluations(user_id)
     return [] if user_id.nil?
-    db = connection
-    rows = db.execute(
-      'SELECT id, mode, difficulty, score_text, advice_text, created_at FROM evaluations WHERE user_id = ? ORDER BY id DESC',
+
+    conn = connection
+    res = conn.exec_params(
+      'SELECT id, mode, difficulty, score_text, advice_text, created_at FROM evaluations WHERE user_id = $1 ORDER BY id DESC',
       [user_id.to_i]
     )
-    rows.map { |r| normalize_row(r) }
+    res.map { |r| normalize_row(r) }
   ensure
-    db&.close
+    conn&.close
   end
 end
