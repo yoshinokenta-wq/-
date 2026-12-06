@@ -5,8 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="mode_select.page_title">モード選択</title>
 <link rel="stylesheet" href="/style.css">
+<style>
+  .top-left-auth {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .auth-nav-btn {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  .auth-nav-btn.primary {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+  }
+</style>
 </head>
 <body>
+
+<!-- 左上：ログイン / マイページ -->
+<div class="top-left-auth">
+  <% if @user %>
+    <a href="/mypage" class="auth-nav-btn primary">マイページ（<%= @user['name'] %>）</a>
+  <% else %>
+    <a href="/login" class="auth-nav-btn">ログイン</a>
+  <% end %>
+</div>
 
 <!-- 言語選択セレクトボックス（画面右上に配置） -->
 <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
