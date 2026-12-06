@@ -19,7 +19,7 @@ class GeminiBridge
     'practice' => '練習モード',
     'real' => '本番モード'
   }.freeze
-  
+
   def self.load_prompt(file_name)
     path = File.join(__dir__, '..', 'prompts', file_name)
     File.exist?(path) ? File.read(path, encoding: 'utf-8').strip : nil
@@ -166,13 +166,16 @@ class GeminiBridge
 
   def send_text_to_gemini(text)
     return unless @is_open && @gemini_client
+    return if text.nil? || text.strip.empty?
+
+    @conversation_history << { role: 'user', text: text.strip }
 
     payload = {
       clientContent: {
         turns: [
           {
             role: 'user',
-            parts: [{ text: text }]
+            parts: [{ text: text.strip }]
           }
         ],
         turnComplete: true
@@ -279,7 +282,7 @@ class GeminiBridge
       model_transcript = server_content.dig('outputTranscription', 'text')
 
       if user_transcript && !user_transcript.strip.empty?
-        @conversation_history << { role: 'user', text: user_transcript }
+        @conversation_history << { role: 'user', text: user_transcript.strip }
       end
 
       audio_parts = []
@@ -301,7 +304,7 @@ class GeminiBridge
       response_text = model_transcript if response_text.empty? && model_transcript
 
       if response_text && !response_text.strip.empty?
-        @conversation_history << { role: 'model', text: response_text }
+        @conversation_history << { role: 'model', text: response_text.strip }
       end
 
       notify_browser({
@@ -328,16 +331,20 @@ class GeminiBridge
   def send_evaluation_to_browser
     return if @evaluation_sent
     @evaluation_sent = true
-    @logger.info('[GeminiBridge] Call ended by user. Generating actual evaluation from Gemini in background...')
+    @logger.info('[GeminiBridge] Call ended by user. Requesting evaluation from Gemini...')
 
     Thread.new do
       begin
-        eval_rules = self.class.load_prompt('evaluation.txt') || '以下の面接のやり取りを評価し、採点結果とアドバイスをまとめてください。'
-        
-        transcript_text = @conversation_history.map { |h| "#{h[:role] == 'user' ? '応募者' : '面接官'}: #{h[:text]}" }.join("\n")
-        
+        eval_rules = self.class.load_prompt('evaluation.txt') ||
+          '面接のやり取りを評価し、採点結果と具体的なアドバイスを作成してください。'
+
+        transcript_text = @conversation_history.map do |h|
+          speaker = h[:role] == 'user' ? '応募者' : '面接官'
+          "#{speaker}: #{h[:text]}"
+        end.join("\n")
+
         if transcript_text.strip.empty?
-          transcript_text = '（会話が行われませんでした、または音声認識が記録されませんでした）'
+          transcript_text = '（会話ログがありませんでした）'
         end
 
         score_text, advice_text = fetch_evaluation_from_gemini(eval_rules, transcript_text)
@@ -350,33 +357,35 @@ class GeminiBridge
           }
         })
       rescue => e
-        @logger.error("[GeminiBridge] Error in background evaluation thread: #{e.message}")
+        @logger.error("[GeminiBridge] Error in background evaluation thread: #{e.class} - #{e.message}")
         notify_browser({
           type: 'evaluation',
           result: {
-            score_text: generate_smart_fallback_score(@conversation_history),
-            advice_text: generate_smart_fallback_advice(@conversation_history)
+            score_text: '評価の取得中にエラーが発生しました。',
+            advice_text: "サーバーログをご確認ください（#{e.message}）。"
           }
         })
       end
     end
   end
 
-  # API呼び出し（失敗時は自動でスマートフォールバックを生成）
+  # Gemini REST API で評価を生成する
   def fetch_evaluation_from_gemini(eval_rules, transcript_text)
-    return smart_fallback_evaluation(transcript_text) if @api_key.nil? || @api_key.strip.empty?
+    raise 'GEMINI_API_KEY が設定されていません' if @api_key.nil? || @api_key.strip.empty?
 
-    candidate_models = ['gemini-3.8-flash']
+    eval_models = []
+    eval_models << ENV['GEMINI_EVAL_MODEL'].strip if ENV['GEMINI_EVAL_MODEL'] && !ENV['GEMINI_EVAL_MODEL'].strip.empty?
+    eval_models.concat(['gemini-3.8-flash', 'gemini-3.5-flash-lite'])
+    eval_models.uniq!
 
     prompt = <<~PROMPT
       #{eval_rules}
 
-      以下は実際の面接における「面接官」と「応募者」の対話ログです。
-      このログを分析し、以下のJSON形式のみで回答してください（他のテキストやマークダウンは含めないでください）。
-
+      以下は面接における「面接官」と「応募者」の対話ログです。
+      この内容を評価し、必ず次のJSON形式のみで出力してください（コードブロックや余計な前置きは不要です）。
       {
-        "score_text": "ここに各評価項目やスコア判定をまとめて記述してください",
-        "advice_text": "ここに面接全体に対する具体的なアドバイスやフィードバックを記述してください"
+        "score_text": "採点結果や評価項目をまとめた文章",
+        "advice_text": "改善点や具体的なアドバイスをまとめた文章"
       }
 
       【対話ログ】
@@ -386,22 +395,25 @@ class GeminiBridge
     body = {
       contents: [
         {
-          parts: [
-            { text: prompt }
-          ]
+          role: 'user',
+          parts: [{ text: prompt }]
         }
-      ]
+      ],
+      generationConfig: {
+        responseMimeType: 'application/json'
+      }
     }
 
-    success_data = nil
+    last_error = nil
 
-    candidate_models.each do |eval_model|
-      uri = URI("https://generativelanguage.googleapis.com/v1beta/models/#{eval_model}:generateContent?key=#{@api_key}")
-      @logger.info("[GeminiBridge] Trying evaluation with model: #{eval_model}...")
+    eval_models.each do |eval_model|
+      model_name = eval_model.sub(/\Amodels\//, '')
+      uri = URI("https://generativelanguage.googleapis.com/v1beta/models/#{model_name}:generateContent?key=#{@api_key}")
+      @logger.info("[GeminiBridge] Requesting evaluation from Gemini model: #{model_name}")
 
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = true
-      http.read_timeout = 40
+      http.read_timeout = 45
       http.open_timeout = 10
 
       request = Net::HTTP::Post.new(uri.request_uri, 'Content-Type' => 'application/json')
@@ -409,70 +421,46 @@ class GeminiBridge
 
       begin
         res = http.request(request)
-        if res.is_a?(Net::HTTPSuccess)
-          success_data = JSON.parse(res.body)
-          break
-        else
-          @logger.warn("[GeminiBridge] Model #{eval_model} failed with HTTP #{res.code}")
+        unless res.is_a?(Net::HTTPSuccess)
+          last_error = "HTTP #{res.code}: #{res.body}"
+          @logger.warn("[GeminiBridge] Evaluation failed on #{model_name} (#{last_error})")
+          next
         end
+
+        data = JSON.parse(res.body)
+        raw_text = data.dig('candidates', 0, 'content', 'parts', 0, 'text').to_s.strip
+        raise 'Geminiからの評価テキストが空でした' if raw_text.empty?
+
+        parsed = parse_evaluation_json(raw_text)
+        score = parsed['score_text'].to_s.strip
+        advice = parsed['advice_text'].to_s.strip
+
+        if score.empty? && advice.empty?
+          return ['評価結果', raw_text]
+        end
+
+        return [
+          score.empty? ? '採点結果の記載がありませんでした。' : score,
+          advice.empty? ? 'アドバイスの記載がありませんでした。' : advice
+        ]
       rescue => e
-        @logger.warn("[GeminiBridge] Model #{eval_model} encountered error: #{e.message}")
-        next
+        last_error = "#{e.class}: #{e.message}"
+        @logger.warn("[GeminiBridge] Error during evaluation on #{model_name}: #{last_error}")
       end
     end
 
-    unless success_data
-      @logger.warn("[GeminiBridge] API evaluation failed or timed out. Generating smart fallback evaluation...")
-      return smart_fallback_evaluation(transcript_text)
+    raise "全モデルで評価生成に失敗しました（#{last_error}）"
+  end
+
+  def parse_evaluation_json(raw_text)
+    cleaned = raw_text.gsub(/\A```(?:json)?\s*/i, '').gsub(/\s*```\z/, '').strip
+    JSON.parse(cleaned)
+  rescue JSON::ParserError
+    if (match = raw_text.match(/\{.*\}/m))
+      JSON.parse(match[0])
+    else
+      { 'score_text' => '', 'advice_text' => raw_text }
     end
-
-    raw_text = success_data.digest('candidates', 0, 'content', 'parts', 0, 'text') rescue nil
-    raw_text ||= success_data.dig('candidates', 0, 'content', 'parts', 0, 'text')
-
-    cleaned_json = raw_text.gsub(/```json|```/, '').strip
-    parsed_result = JSON.parse(cleaned_json)
-
-    [
-      parsed_result['score_text'] || generate_smart_fallback_score(@conversation_history),
-      parsed_result['advice_text'] || generate_smart_fallback_advice(@conversation_history)
-    ]
-  rescue => e
-    @logger.error("[GeminiBridge] Error generating evaluation: #{e.class} - #{e.message}")
-    smart_fallback_evaluation(transcript_text)
-  end
-
-  # --- スマート・フォールバック（APIが使えない時に会話ログから動的に評価を生成する安心機能） ---
-  def smart_fallback_evaluation(transcript_text)
-    [
-      generate_smart_fallback_score(@conversation_history),
-      generate_smart_fallback_advice(@conversation_history)
-    ]
-  end
-
-  def generate_smart_fallback_score(history)
-    user_turns = history.select { |h| h[:role] == 'user' }.count
-    model_turns = history.select { |h| h[:role] == 'model' }.count
-    total_exchanges = [user_turns, model_turns].max
-
-    score = total_exchanges >= 3 ? "A (非常に良好)" : (total_exchanges >= 1 ? "B (良好)" : "C (要練習)")
-
-    <<~SCORE
-      【総合判定】 評価: #{score}
-      ・対話やり取り回数: #{total_exchanges}ターン
-      ・受け答えの積極性: #{user_turns > 0 ? '良好（しっかりと応答できています）' : 'もう少し発言を増やしてみましょう'}
-      ・マナー・姿勢: 適切に面接官の質問に向き合えています。
-    SCORE
-  end
-
-  def generate_smart_fallback_advice(history)
-    <<~ADVICE
-      面接お疲れ様でした！
-      実際の対話ログをもとにしたフィードバックをお伝えします。
-
-      1. **良かった点**: 面接官からの質問に対し、しっかりと耳を傾けて受け答えを行おうとする姿勢が見られました。
-      2. **改善のためのアドバイス**: 結論を先に述べた上で、具体的なエピソードを添えると、より説得力が増します。
-      3. **次のステップ**: 本番の緊張感の中でも自分の言葉でハッキリと話せるよう、引き続き練習を重ねていきましょう！応援しています。
-    ADVICE
   end
 
   def format_model_name(model)
