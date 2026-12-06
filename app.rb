@@ -5,22 +5,33 @@ $stderr.sync = true
 
 require 'bundler/setup'
 require 'dotenv/load'
+require 'securerandom'
 require 'logger'
 require 'socket'
 require 'sinatra/base'
+require 'rack/session'
 require 'faye/websocket'
 require 'puma'
 require 'puma/server'
 require 'json'
+require_relative 'lib/database'
 require_relative 'lib/gemini_bridge'
 require_relative 'gemini_evaluator'
 require_relative 'lib/interview_data'
+
+puts "[App] AppDatabase.find_user_by_id source: #{AppDatabase.method(:find_user_by_id).source_location.inspect}"
 
 class LiveDemoApp < Sinatra::Base
   set :root, __dir__
   set :public_folder, File.expand_path('public', __dir__)
   set :static, true
-  
+
+  use Rack::Session::Cookie,
+      key: 'interview_app.session',
+      path: '/',
+      expire_after: 60 * 60 * 24 * 14,
+      secret: ENV.fetch('SESSION_SECRET') { 'interview_app_session_secret_key_for_local_dev_2026_0123456789abcdef0123456789abcdef' }
+
   VALID_MODES = %w[practice real].freeze
   VALID_DIFFICULTIES = %w[easy normal hard].freeze
 
@@ -38,21 +49,168 @@ class LiveDemoApp < Sinatra::Base
     set :host_authorization, { permitted_hosts: [] }
   end
 
+  configure do
+    begin
+      db = AppDatabase.connection
+      db.close
+    rescue => e
+      warn "[LiveDemoApp] Database init warning: #{e.message}"
+    end
+  end
+
+  helpers do
+    def current_user
+      return @current_user if defined?(@current_user) && !@current_user.nil?
+      user_id = session[:user_id]
+      puts "[Auth] current_user lookup: session[:user_id]=#{user_id.inspect}"
+      @current_user = user_id ? AppDatabase.find_user_by_id(user_id) : nil
+      puts "[Auth] current_user result: #{@current_user.inspect}"
+      @current_user
+    end
+
+    def logged_in?
+      !current_user.nil?
+    end
+  end
+
+  before do
+    @current_user = nil
+  end
+
   get '/' do
+    @user = current_user
     erb :index
   end
 
   get '/modes' do
+    @user = current_user
     erb :modes
+  end
+
+  # 新規登録（メアド＋パスワード＋名前を必須とし、他項目は後からマイページで編集）
+  get '/signup' do
+    redirect '/mypage' if logged_in?
+    @error = nil
+    @form_email = ''
+    @form_name = ''
+    erb :signup
+  end
+
+  post '/signup' do
+    @form_email = params[:email].to_s
+    @form_name = params[:name].to_s
+    password = params[:password].to_s
+    password_confirmation = params[:password_confirmation].to_s
+
+    begin
+      raise ArgumentError, '確認用パスワードが一致しません' if password != password_confirmation
+
+      user = AppDatabase.create_user(
+        email: @form_email,
+        password: password,
+        name: @form_name
+      )
+      session[:user_id] = user['id']
+      @current_user = nil
+      puts "[Auth] Signup success: user_id=#{user['id']} email=#{user['email']} session_user_id=#{session[:user_id].inspect}"
+      redirect '/mypage?welcome=1'
+    rescue => e
+      warn "[Auth] Signup failed: #{e.class} - #{e.message}"
+      status 422
+      @error = e.message
+      erb :signup
+    end
+  end
+
+  # ログイン
+  get '/login' do
+    redirect '/mypage' if logged_in?
+    @error = nil
+    @form_email = ''
+    @return_to = params[:return_to].to_s
+    erb :login
+  end
+
+  post '/login' do
+    @form_email = params[:email].to_s
+    password = params[:password].to_s
+    return_to = params[:return_to].to_s
+
+    user = AppDatabase.authenticate_user(email: @form_email, password: password)
+    if user
+      session[:user_id] = user['id']
+      @current_user = nil
+      target = return_to.start_with?('/') && !return_to.start_with?('//') ? return_to : '/mypage'
+      puts "[Auth] Login success: user_id=#{user['id']} session_user_id=#{session[:user_id].inspect} -> redirect #{target}"
+      redirect target
+    else
+      puts "[Auth] Login failed for email=#{@form_email.inspect}"
+      status 401
+      @error = 'メールアドレスまたはパスワードが正しくありません。'
+      @return_to = return_to
+      erb :login
+    end
+  end
+
+  # ログアウト
+  post '/logout' do
+    session.delete(:user_id)
+    @current_user = nil
+    redirect '/'
+  end
+
+  get '/logout' do
+    session.delete(:user_id)
+    @current_user = nil
+    redirect '/'
+  end
+
+  # マイページ（プロフィール編集＆過去の評価一覧）
+  get '/mypage' do
+    puts "[Auth] GET /mypage session[:user_id]=#{session[:user_id].inspect} logged_in?=#{logged_in?}"
+    redirect '/login?return_to=/mypage' unless logged_in?
+    @user = current_user
+    @evaluations = AppDatabase.list_evaluations(@user['id'])
+    @notice = params[:welcome] == '1' ? 'アカウント登録が完了しました！プロフィールや評価履歴を確認できます。' : nil
+    @error = nil
+    erb :mypage
+  end
+
+  post '/mypage/profile' do
+    redirect '/login?return_to=/mypage' unless logged_in?
+    @user = current_user
+    @evaluations = AppDatabase.list_evaluations(@user['id'])
+
+    begin
+      @user = AppDatabase.update_profile(
+        user_id: @user['id'],
+        name: params[:name],
+        country_of_origin: params[:country_of_origin],
+        native_language: params[:native_language],
+        years_in_japan: params[:years_in_japan],
+        target_department: params[:target_department]
+      )
+      @current_user = @user
+      @notice = 'プロフィールを更新しました。'
+      @error = nil
+    rescue => e
+      status 422
+      @error = e.message
+      @notice = nil
+    end
+
+    erb :mypage
   end
 
   # 難易度選択画面（モードのパラメータを受け渡す）
   get '/difficulty' do
+    @user = current_user
     @mode = self.class.normalize_mode(params[:mode])
     erb :difficulty
   end
 
   get '/interview' do
+    @user = current_user
     @mode = self.class.normalize_mode(params[:mode])
     @difficulty = self.class.normalize_difficulty(params[:difficulty])
     erb :interview
@@ -66,10 +224,30 @@ class LiveDemoApp < Sinatra::Base
 
       mode = self.class.normalize_mode(params[:mode])
       difficulty = self.class.normalize_difficulty(params[:difficulty])
+
+      # セッションからログイン中ユーザーを取得（未ログイン時は nil のまま既存挙動を維持）
+      session_user_id = request.env['rack.session'] && request.env['rack.session'][:user_id]
+      user_profile = session_user_id ? AppDatabase.find_user_by_id(session_user_id) : nil
+
+      save_callback = if user_profile
+        proc do |user_id:, mode:, difficulty:, score_text:, advice_text:|
+          AppDatabase.save_evaluation(
+            user_id: user_id,
+            mode: mode,
+            difficulty: difficulty,
+            score_text: score_text,
+            advice_text: advice_text
+          )
+        end
+      end
+
       bridge = GeminiBridge.new(ws, {
         logger: logger,
         mode: mode,
-        difficulty: difficulty
+        difficulty: difficulty,
+        user_id: user_profile ? user_profile['id'] : nil,
+        user_profile: user_profile,
+        on_evaluation_saved: save_callback
       })
 
       if request.env['rack.hijack_io']
@@ -124,7 +302,23 @@ class LiveDemoApp < Sinatra::Base
     end
 
     result = GeminiEvaluator.evaluate(transcript)
-    { type: 'evaluation', result: result }.to_json
+    saved = false
+    if logged_in?
+      begin
+        AppDatabase.save_evaluation(
+          user_id: current_user['id'],
+          mode: self.class.normalize_mode(payload['mode']),
+          difficulty: self.class.normalize_difficulty(payload['difficulty']),
+          score_text: result[:score_text] || result['score_text'] || '',
+          advice_text: result[:advice_text] || result['advice_text'] || ''
+        )
+        saved = true
+      rescue => e
+        warn "[LiveDemoApp] Failed to save evaluation on /evaluate: #{e.message}"
+      end
+    end
+
+    { type: 'evaluation', saved: saved, result: result }.to_json
   end
 
   # 単語帳モード: 面接で頻出する用語を返す
