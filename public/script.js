@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const REAL_MODE_SILENCE_THRESHOLD = 0.08; // 雑音対策で少し高め（0.08）に設定
   const REAL_MODE_SILENCE_DURATION_MS = 600; // 発話終了とみなす無音時間（ミリ秒）
 
-  const config = window.INTERVIEW_CONFIG || { mode: 'practice', difficulty: 'normal' };
+  const config = window.INTERVIEW_CONFIG || { mode: 'practice', difficulty: 'normal', loggedIn: false };
   const isPracticeMode = config.mode === 'practice';
 
   // 共通要素
@@ -82,14 +82,35 @@ document.addEventListener('DOMContentLoaded', () => {
     coachPanel.classList.remove('hidden');
   }
 
-  function showEvaluation(result) {
+  function showEvaluation(result, meta = {}) {
     const modal = document.getElementById('eval-modal');
     if (!modal) return;
 
     const scoresEl = document.getElementById('eval-score');
     const adviceEl = document.getElementById('eval-advice');
+    const noticeEl = document.getElementById('eval-save-notice');
+
     if (scoresEl) scoresEl.textContent = result.score_text || '評価はありません';
     if (adviceEl) adviceEl.textContent = result.advice_text || '';
+
+    if (noticeEl) {
+      const isLoggedIn = Boolean(config.loggedIn);
+      if (!isLoggedIn) {
+        noticeEl.innerHTML =
+          'ログイン・新規登録するとこの結果を保存できます。' +
+          ' <a href="/login" style="color: #4f46e5; font-weight: 700; text-decoration: underline; margin-left: 6px;">ログイン</a>' +
+          ' / ' +
+          '<a href="/signup" style="color: #4f46e5; font-weight: 700; text-decoration: underline;">新規登録</a>';
+        noticeEl.style.display = 'block';
+      } else if (meta.saved) {
+        noticeEl.innerHTML =
+          'この評価結果はマイページに保存されました。' +
+          ' <a href="/mypage" style="color: #4f46e5; font-weight: 700; text-decoration: underline; margin-left: 6px;">マイページで確認する</a>';
+        noticeEl.style.display = 'block';
+      } else {
+        noticeEl.style.display = 'none';
+      }
+    }
 
     modal.classList.remove('hidden');
   }
@@ -245,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (messageData.type === 'evaluation' && messageData.result) {
-        showEvaluation(messageData.result);
+        showEvaluation(messageData.result, { saved: Boolean(messageData.saved) });
         if (ws) {
           ws.close();
           ws = null;
