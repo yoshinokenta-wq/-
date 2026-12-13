@@ -45,6 +45,15 @@ class LiveDemoApp < Sinatra::Base
     VALID_DIFFICULTIES.include?(difficulty) ? difficulty : 'normal'
   end
 
+  def self.safe_return_to(value, default = '/modes')
+    candidate = value.to_s
+    if candidate.start_with?('/') && !candidate.start_with?('//')
+      candidate
+    else
+      default
+    end
+  end
+
   configure :development do
     set :host_authorization, { permitted_hosts: [] }
   end
@@ -83,6 +92,12 @@ class LiveDemoApp < Sinatra::Base
       redirect '/level-check'
     end
     erb :index
+  end
+
+  get '/language' do
+    @user = current_user
+    @return_to = self.class.safe_return_to(params[:return_to], '/modes')
+    erb :language
   end
 
   get '/modes' do
@@ -203,7 +218,7 @@ class LiveDemoApp < Sinatra::Base
     if user
       session[:user_id] = user['id']
       @current_user = nil
-      target = return_to.start_with?('/') && !return_to.start_with?('//') ? return_to : '/mypage'
+      target = self.class.safe_return_to(return_to, '/mypage')
       puts "[Auth] Login success: user_id=#{user['id']} session_user_id=#{session[:user_id].inspect} -> redirect #{target}"
       redirect target
     else
