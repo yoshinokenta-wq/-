@@ -4,7 +4,8 @@
     "subtitle": "Prática de entrevista de admissão ao ensino médio para estudantes estrangeiros"
   },
   "menu": {
-    "mode_select": "Seleção de Modo"
+    "mode_select": "Seleção de Modo",
+    "mypage": "Minha Página"
   },
   "mode_select": {
     "page_title": "Seleção de Modo",
@@ -49,7 +50,7 @@
     "ready_msg": "Quando estiver pronto, clique em \"Iniciar Diálogo por Voz\".",
     "coach_title": "Conselhos do Professor Coruja",
     "start_btn": "Iniciar Diálogo por Voz",
-    "back_to_modes": "← Volver à Seleção de Modo",
+    "back_to_modes": "← Voltar à Seleção de Modo",
     "eval_title": "Resultados da Avaliação da Entrevista",
     "score_title": "Pontuação",
     "loading_eval": "Carregando avaliação...",
@@ -158,5 +159,27 @@
     "page_title": "Seleção de Dificuldade",
     "title": "Seleção de Dificuldade",
     "back_to_modes": "← Voltar à Seleção de Modo"
+  },
+  "mypage": {
+    "page_title": "Minha Página - Prática de Entrevista",
+    "title": "Minha Página",
+    "to_modes": "Ir para Seleção de Modo",
+    "to_top": "Ir ao Início",
+    "logout": "Sair",
+    "profile_heading": "Configurações de Perfil (Compartilhado com o Entrevistador)",
+    "name_label": "Nome (Obrigatório)",
+    "target_dept_label": "Curso pretendido (ex.: noturno, industrial, regular)",
+    "country_label": "País de origem",
+    "native_lang_label": "Idioma nativo",
+    "years_label": "Tempo no Japão (ex.: 3 anos, 1 ano e 6 meses)",
+    "save_profile_btn": "Salvar Perfil",
+    "history_heading": "Histórico de Avaliações de Entrevista",
+    "no_history": "Ainda não há avaliações salvas. Elas são salvas automaticamente ao concluir uma entrevista.",
+    "mode_label": "Modo",
+    "difficulty_label": "Dificuldade",
+    "mode_real": "Modo Real",
+    "mode_practice": "Modo Prática",
+    "score_title": "Pontuação",
+    "advice_title": "Conselhos"
   }
 }

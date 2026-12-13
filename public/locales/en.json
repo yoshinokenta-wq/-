@@ -4,7 +4,8 @@
     "subtitle": "High School Entrance Interview Practice for Foreign Students"
   },
   "menu": {
-    "mode_select": "Mode Select"
+    "mode_select": "Mode Select",
+    "mypage": "My Page"
   },
   "mode_select": {
     "page_title": "Mode Select",
@@ -158,5 +159,27 @@
     "page_title": "Difficulty Select",
     "title": "Difficulty Select",
     "back_to_modes": "← Back to Mode Select"
+  },
+  "mypage": {
+    "page_title": "My Page - Interview Practice",
+    "title": "My Page",
+    "to_modes": "To Mode Select",
+    "to_top": "To Top",
+    "logout": "Log Out",
+    "profile_heading": "Profile Settings (Shared with Interviewer)",
+    "name_label": "Name (Required)",
+    "target_dept_label": "Target Department (e.g., Part-time, Industrial, General)",
+    "country_label": "Country of Origin",
+    "native_lang_label": "Native Language",
+    "years_label": "Years in Japan (e.g., 3 years, 1 year 6 months)",
+    "save_profile_btn": "Save Profile",
+    "history_heading": "Past Interview Evaluation History",
+    "no_history": "No saved evaluation records yet. They are saved automatically when you finish an interview.",
+    "mode_label": "Mode",
+    "difficulty_label": "Difficulty",
+    "mode_real": "Real Mode",
+    "mode_practice": "Practice Mode",
+    "score_title": "Score",
+    "advice_title": "Advice"
   }
 }

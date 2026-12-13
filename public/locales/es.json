@@ -4,7 +4,8 @@
     "subtitle": "Práctica de entrevista de admisión a preparatoria para estudiantes extranjeros"
   },
   "menu": {
-    "mode_select": "Selección de Modo"
+    "mode_select": "Selección de Modo",
+    "mypage": "Mi Página"
   },
   "mode_select": {
     "page_title": "Selección de Modo",
@@ -158,5 +159,27 @@
     "page_title": "Selección de Dificultad",
     "title": "Selección de Dificultad",
     "back_to_modes": "← Volver a Selección de Modo"
+  },
+  "mypage": {
+    "page_title": "Mi Página - Práctica de Entrevista",
+    "title": "Mi Página",
+    "to_modes": "Ir a Selección de Modo",
+    "to_top": "Ir al Inicio",
+    "logout": "Cerrar sesión",
+    "profile_heading": "Configuración de perfil (se comparte con el entrevistador)",
+    "name_label": "Nombre (Obligatorio)",
+    "target_dept_label": "Departamento deseado (ej.: nocturno, industrial, general)",
+    "country_label": "País de origen",
+    "native_lang_label": "Idioma materno",
+    "years_label": "Años en Japón (ej.: 3 años, 1 año y 6 meses)",
+    "save_profile_btn": "Guardar perfil",
+    "history_heading": "Historial de evaluaciones de entrevista",
+    "no_history": "Aún no hay evaluaciones guardadas. Se guardan automáticamente al terminar una entrevista.",
+    "mode_label": "Modo",
+    "difficulty_label": "Dificultad",
+    "mode_real": "Modo Real",
+    "mode_practice": "Modo de Práctica",
+    "score_title": "Puntuación",
+    "advice_title": "Consejos"
   }
 }

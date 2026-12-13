@@ -4,7 +4,8 @@
     "subtitle": "外国籍の中学生向け 高校入試面接練習"
   },
   "menu": {
-    "mode_select": "モード選択"
+    "mode_select": "モード選択",
+    "mypage": "マイページ"
   },
   "mode_select": {
     "page_title": "モード選択",
@@ -158,5 +159,27 @@
     "page_title": "難易度選択",
     "title": "難易度選択",
     "back_to_modes": "← モード選択に戻る"
+  },
+  "mypage": {
+    "page_title": "マイページ - 面接練習",
+    "title": "マイページ",
+    "to_modes": "モード選択へ",
+    "to_top": "トップへ",
+    "logout": "ログアウト",
+    "profile_heading": "プロフィール設定（面接官に共有されます）",
+    "name_label": "名前（必須）",
+    "target_dept_label": "志望校の学科（例：定時制、工業科、普通科）",
+    "country_label": "出身国",
+    "native_lang_label": "母国語",
+    "years_label": "在日年数（例：3年、1年6ヶ月）",
+    "save_profile_btn": "プロフィールを保存",
+    "history_heading": "過去の面接評価履歴",
+    "no_history": "まだ保存された評価履歴はありません。面接を終了すると自動で保存されます。",
+    "mode_label": "モード",
+    "difficulty_label": "難易度",
+    "mode_real": "本番モード",
+    "mode_practice": "練習モード",
+    "score_title": "採点結果",
+    "advice_title": "アドバイス"
   }
 }
