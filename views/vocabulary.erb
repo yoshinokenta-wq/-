@@ -70,7 +70,6 @@
 </head>
 <body>
 
-<!-- 言語切り替えセレクトボックス（画面右上） -->
 <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
   <select id="language-select" onchange="window.setLanguage(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
     <option value="ja">日本語</option>
@@ -85,7 +84,7 @@
     <h2 class="difficulty-title" data-i18n="vocab.title">単語帳モード</h2>
 
     <% if @vocab_notice %>
-      <div style="width: 100%; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;">
+      <div style="width: 100%; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;" data-i18n="vocab.add_success">
         <%= @vocab_notice %>
       </div>
     <% end %>
@@ -98,31 +97,36 @@
 
     <% if @user %>
       <form action="/vocabulary" method="POST" style="width: 100%; background: rgba(255,255,255,0.92); padding: 20px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
-        <div>
-          <label style="display: block; font-weight: bold; margin-bottom: 4px;">単語（必須）</label>
-          <input type="text" name="word" required placeholder="例: コンセンサス" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
+        <div style="grid-column: 1 / -1; font-weight: bold; font-size: 1.05rem; color: #1f2937;" data-i18n="vocab.add_heading">
+          自分の単語を追加する
         </div>
         <div>
-          <label style="display: block; font-weight: bold; margin-bottom: 4px;">意味（必須）</label>
-          <input type="text" name="meaning" required placeholder="例: 関係者間の合意" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
+          <label style="display: block; font-weight: bold; margin-bottom: 4px;" data-i18n="vocab.add_word_label">単語（必須）</label>
+          <input type="text" name="word" required data-i18n-placeholder="vocab.add_word_placeholder" placeholder="例: コンセンサス" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
         </div>
         <div>
-          <label style="display: block; font-weight: bold; margin-bottom: 4px;">読み（任意）</label>
-          <input type="text" name="reading" placeholder="例: こんせんさす" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
+          <label style="display: block; font-weight: bold; margin-bottom: 4px;" data-i18n="vocab.add_meaning_label">意味（必須）</label>
+          <input type="text" name="meaning" required data-i18n-placeholder="vocab.add_meaning_placeholder" placeholder="例: 関係者間の合意" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
         </div>
         <div>
-          <label style="display: block; font-weight: bold; margin-bottom: 4px;">例文（任意）</label>
-          <input type="text" name="example" placeholder="例: チーム内でコンセンサスを得る。" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
+          <label style="display: block; font-weight: bold; margin-bottom: 4px;" data-i18n="vocab.add_reading_label">読み（任意）</label>
+          <input type="text" name="reading" data-i18n-placeholder="vocab.add_reading_placeholder" placeholder="例: こんせんさす" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
+        </div>
+        <div>
+          <label style="display: block; font-weight: bold; margin-bottom: 4px;" data-i18n="vocab.add_example_label">例文（任意）</label>
+          <input type="text" name="example" data-i18n-placeholder="vocab.add_example_placeholder" placeholder="例: チーム内でコンセンサスを得る。" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc;">
         </div>
         <div style="grid-column: 1 / -1; text-align: right;">
-          <button type="submit" style="padding: 10px 20px; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-weight: bold; cursor: pointer;">
+          <button type="submit" style="padding: 10px 20px; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-weight: bold; cursor: pointer;" data-i18n="vocab.add_submit_btn">
             単語を登録する
           </button>
         </div>
       </form>
     <% else %>
       <div style="width: 100%; background: rgba(255,255,255,0.9); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; text-align: center;">
-        自分の単語を保存するには <a href="/login?return_to=/vocabulary" style="font-weight: bold; text-decoration: underline;">ログイン</a> してください。
+        <span data-i18n="vocab.add_login_prompt_prefix">自分の単語を保存するには</span>
+        <a href="/login?return_to=/vocabulary" style="font-weight: bold; text-decoration: underline;" data-i18n="vocab.add_login_link">ログイン</a>
+        <span data-i18n="vocab.add_login_prompt_suffix">してください。</span>
       </div>
     <% end %>
 
@@ -132,7 +136,7 @@
         <summary class="vocab-word">
           <%= item[:word] %>
           <% if item[:custom] %>
-            <span style="font-size: 0.78rem; font-weight: normal; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; margin-left: 8px;">マイ単語</span>
+            <span style="font-size: 0.78rem; font-weight: normal; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; margin-left: 8px;" data-i18n="vocab.custom_badge">マイ単語</span>
           <% end %>
         </summary>
         <div class="vocab-body">
@@ -163,7 +167,6 @@
   </div>
 </div>
 
-<!-- 共通の多言語切り替えスクリプト -->
 <script src="/js/i18n.js"></script>
 </body>
 </html>
