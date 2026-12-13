@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="menu.language_select">言語切り替え</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .lang-page-wrap {
+    width: 100%;
+    max-width: 820px;
+    margin: 36px auto;
+    padding: 28px 24px;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    text-align: left;
+    box-sizing: border-box;
+  }
+  .lang-page-title {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+    color: #1e293b;
+  }
+  .lang-page-sub {
+    margin: 0 0 20px;
+    font-size: 0.95rem;
+    color: #64748b;
+  }
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .lang-choice-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: all 0.15s ease;
+    text-align: left;
+  }
+  .lang-choice-btn:hover {
+    border-color: #4f46e5;
+    background: #eef2ff;
+  }
+  .lang-choice-btn.active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1e40af;
+  }
+  .lang-choice-sub {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #64748b;
+  }
+  .lang-footer-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .lang-back-btn {
+    display: inline-block;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lang-saved-msg {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #059669;
+    min-height: 1.2em;
+  }
+</style>
+</head>
+<body>
+  <div class="lang-page-wrap">
+    <h1 class="lang-page-title" data-i18n="menu.language_select">🌐 言語切り替え</h1>
+    <p class="lang-page-sub" data-i18n="language_page.description">表示に使用する言語を選択してください。</p>
+
+    <div id="lang-grid" class="lang-grid"></div>
+
+    <div class="lang-footer-actions">
+      <a href="<%= @return_to %>" class="lang-back-btn" data-i18n="common.back">← 戻る</a>
+      <div id="lang-saved-msg" class="lang-saved-msg"></div>
+    </div>
+  </div>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    // 言語を増やすときはここに追加（対応する /locales/<code>.json も配置）
+    const SUPPORTED_LANGUAGES = [
+      // 既存言語
+      { code: 'ja', native: '日本語', sub: '日本語' },
+      { code: 'en', native: 'English', sub: '英語' },
+      { code: 'es', native: 'Español', sub: 'スペイン語' },
+      { code: 'pt', native: 'Português', sub: 'ポルトガル語' },
+
+      // 第1弾
+      { code: 'zh', native: '简体中文', sub: '中国語（簡体字）' },
+      { code: 'vi', native: 'Tiếng Việt', sub: 'ベトナム語' },
+      { code: 'ko', native: '한국어', sub: '韓国語' },
+      { code: 'fil', native: 'Filipino', sub: 'フィリピノ語' },
+      { code: 'ne', native: 'नेपाली', sub: 'ネパール語' },
+      { code: 'id', native: 'Bahasa Indonesia', sub: 'インドネシア語' },
+      { code: 'my', native: 'မြန်မာဘာသာ', sub: 'ミャンマー語' },
+      { code: 'th', native: 'ไทย', sub: 'タイ語' },
+      { code: 'km', native: 'ភាសាខ្មែរ', sub: 'クメール語' },
+      { code: 'mn', native: 'Монгол', sub: 'モンゴル語' },
+      { code: 'hi', native: 'हिन्दी', sub: 'ヒンディー語' },
+      { code: 'tr', native: 'Türkçe', sub: 'トルコ語' },
+
+      // 第2弾
+      { code: 'uk', native: 'Українська', sub: 'ウクライナ語' },
+      { code: 'ru', native: 'Русский', sub: 'ロシア語' },
+      { code: 'fr', native: 'Français', sub: 'フランス語' },
+      { code: 'si', native: 'සිංහල', sub: 'シンハラ語' },
+      { code: 'ta', native: 'தமிழ்', sub: 'タミル語' },
+      { code: 'bn', native: 'বাংলা', sub: 'ベンガル語' },
+      { code: 'ur', native: 'اردو', sub: 'ウルドゥー語' },
+      { code: 'pa', native: 'ਪੰਜਾਬੀ', sub: 'パンジャーブ語' },
+      { code: 'mr', native: 'मराठी', sub: 'マラーティー語' },
+      { code: 'gu', native: 'ગુજરાતી', sub: 'グジャラーティー語' },
+      { code: 'te', native: 'తెలుగు', sub: 'テルグ語' },
+      { code: 'ml', native: 'മലയാളം', sub: 'マラヤーラム語' },
+
+      // 第3弾
+      { code: 'kn', native: 'ಕನ್ನಡ', sub: 'カンナダ語' },
+      { code: 'ceb', native: 'Cebuano', sub: 'セブアノ語' },
+      { code: 'ilo', native: 'Ilokano', sub: 'イロカノ語' },
+      { code: 'jv', native: 'Basa Jawa', sub: 'ジャワ語' },
+      { code: 'su', native: 'Basa Sunda', sub: 'スンダ語' },
+      { code: 'yue', native: '廣東話', sub: '広東語' },
+      { code: 'nan', native: '臺灣台語', sub: '台湾語' },
+      { code: 'hak', native: '客家話', sub: '客家語' },
+      { code: 'lo', native: 'ລາວ', sub: 'ラーオ語' },
+      { code: 'ms', native: 'Bahasa Melayu', sub: 'マレー語' },
+      { code: 'shn', native: 'ၽႃႇသႃႇတႆး', sub: 'シャン語' },
+      { code: 'kar', native: 'ကညီကျိာ်', sub: 'カレン語' },
+
+      // 第4弾
+      { code: 'cn', native: 'Lai Holh', sub: 'チン語' },
+      { code: 'ar', native: 'العربية', sub: 'アラビア語' },
+      { code: 'fa', native: 'فارسی', sub: 'ペルシア語' },
+      { code: 'prs', native: 'دری', sub: 'ダリー語' },
+      { code: 'ps', native: 'پښتو', sub: 'パシュトー語' },
+      { code: 'ku', native: 'Kurdî', sub: 'クルド語' },
+
+      // 第6弾
+      { code: 'uz', native: 'Oʻzbekcha', sub: 'ウズベク語' },
+      { code: 'kk', native: 'Қазақша', sub: 'カザフ語' },
+      { code: 'ky', native: 'Кыргызча', sub: 'キルギス語' },
+      { code: 'tg', native: 'Тоҷикӣ', sub: 'タジク語' },
+      { code: 'de', native: 'Deutsch', sub: 'ドイツ語' },
+      { code: 'it', native: 'Italiano', sub: 'イタリア語' },
+      { code: 'nl', native: 'Nederlands', sub: 'オランダ語' },
+      { code: 'pl', native: 'Polski', sub: 'ポーランド語' },
+      { code: 'ro', native: 'Română', sub: 'ルーマニア語' },
+      { code: 'hu', native: 'Magyar', sub: 'ハンガリー語' },
+      { code: 'cs', native: 'Čeština', sub: 'チェコ語' },
+      { code: 'bg', native: 'Български', sub: 'ブルガリア語' },
+
+      // 第7弾
+      { code: 'sv', native: 'Svenska', sub: 'スウェーデン語' },
+      { code: 'nb', native: 'Norsk bokmål', sub: 'ノルウェー語' },
+      { code: 'da', native: 'Dansk', sub: 'デンマーク語' },
+      { code: 'fi', native: 'Suomi', sub: 'フィンランド語' },
+      { code: 'el', native: 'Ελληνικά', sub: 'ギリシャ語' },
+      { code: 'sw', native: 'Kiswahili', sub: 'スワヒリ語' },
+      { code: 'am', native: 'አማርኛ', sub: 'アムハラ語' },
+      { code: 'yo', native: 'Yorùbá', sub: 'ヨルバ語' },
+      { code: 'ig', native: 'Igbo', sub: 'イボ語' },
+      { code: 'ha', native: 'Hausa', sub: 'ハウサ語' },
+      { code: 'ln', native: 'Lingála', sub: 'リンガラ語' },
+      { code: 'ja-hira', native: 'やさしい にほんご', sub: 'やさしい日本語（ひらがな）' }
+    ];
+
+    function renderLanguageButtons() {
+      const current = localStorage.getItem('app_language') || 'ja';
+      const grid = document.getElementById('lang-grid');
+      if (!grid) return;
+
+      grid.innerHTML = SUPPORTED_LANGUAGES.map(lang => `
+        <button type="button"
+                class="lang-choice-btn ${current === lang.code ? 'active' : ''}"
+                data-lang="${lang.code}">
+          <span>${lang.native}</span>
+          <span class="lang-choice-sub">${lang.sub}</span>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.lang-choice-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.getAttribute('data-lang');
+          if (typeof window.setLanguage === 'function') {
+            await window.setLanguage(code);
+          } else {
+            localStorage.setItem('app_language', code);
+          }
+          renderLanguageButtons();
+          const msg = document.getElementById('lang-saved-msg');
+          if (msg) {
+            msg.textContent = `✓ ${code.toUpperCase()}`;
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', renderLanguageButtons);
+    window.addEventListener('languageChanged', renderLanguageButtons);
+  </script>
+</body>
+</html>

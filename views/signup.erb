@@ -3,9 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>新規登録 - 面接練習</title>
+<title data-i18n="signup.page_title">新規登録 - 面接練習</title>
 <link rel="stylesheet" href="/style.css">
 <style>
+  .lang-page-btn {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
   .auth-box {
     max-width: 420px;
     margin: 48px auto;
@@ -76,9 +88,13 @@
 </style>
 </head>
 <body>
+  <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
+    <a href="/language?return_to=/signup" class="lang-page-btn" data-i18n="menu.language_select">🌐 言語切り替え</a>
+  </div>
+
   <div class="auth-box">
-    <h1>新規アカウント登録</h1>
-    <p class="auth-sub">まずはメールアドレス・パスワード・名前だけで登録できます。出身国や志望校の学科などは登録後にマイページから入力できます。</p>
+    <h1 data-i18n="signup.title">新規アカウント登録</h1>
+    <p class="auth-sub" data-i18n="signup.subtitle">まずはメールアドレス・パスワード・名前だけで登録できます。出身国や志望校の学科などは登録後にマイページから入力できます。</p>
 
     <% if @error %>
       <div class="error-msg"><%= @error %></div>
@@ -86,27 +102,27 @@
 
     <form action="/signup" method="post" id="signup-form">
       <div class="form-group">
-        <label for="name">名前（必須・面接官が呼びます）</label>
+        <label for="name" data-i18n="signup.name_label">名前（必須・面接官が呼びます）</label>
         <input type="text" id="name" name="name" value="<%= @form_name %>" required>
       </div>
       <div class="form-group">
-        <label for="email">メールアドレス（必須）</label>
+        <label for="email" data-i18n="signup.email_label">メールアドレス（必須）</label>
         <input type="email" id="email" name="email" value="<%= @form_email %>" required>
       </div>
       <div class="form-group">
-        <label for="password">パスワード（必須・6文字以上）</label>
+        <label for="password" data-i18n="signup.password_label">パスワード（必須・6文字以上）</label>
         <input type="text" id="password" name="password" minlength="6" autocomplete="off" required>
       </div>
       <div class="form-group">
-        <label for="password_confirmation">パスワード確認（もう一度入力してください）</label>
+        <label for="password_confirmation" data-i18n="signup.password_confirm_label">パスワード確認（もう一度入力してください）</label>
         <input type="text" id="password_confirmation" name="password_confirmation" minlength="6" autocomplete="off" required>
       </div>
-      <button type="submit" class="submit-btn">登録してはじめる</button>
+      <button type="submit" class="submit-btn" data-i18n="signup.submit_btn">登録してはじめる</button>
     </form>
 
     <div class="auth-links">
-      <a href="/login">すでにアカウントをお持ちの方</a>
-      <a href="/modes">モード選択へ戻る</a>
+      <a href="/login" data-i18n="signup.login_link">すでにアカウントをお持ちの方</a>
+      <a href="/modes" data-i18n="signup.back_to_modes">モード選択へ戻る</a>
     </div>
   </div>
 
@@ -120,5 +136,6 @@
       }
     });
   </script>
+  <script src="/js/i18n.js"></script>
 </body>
 </html>

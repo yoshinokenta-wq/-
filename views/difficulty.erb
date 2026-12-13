@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="difficulty_select.page_title">難易度選択</title>
-<!-- 共通のスタイルシートを読み込むタグを追加 -->
 <link rel="stylesheet" href="/style.css">
 <style>
 body { 
@@ -21,6 +20,18 @@ body {
   justify-content: center; 
   min-height: 100vh; 
   margin: 0; 
+}
+.lang-page-btn {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 .card-box { 
   background: white; 
@@ -53,7 +64,6 @@ body {
   border-color: #007bff; 
   background-color: #f0f7ff; 
 }
-/* 統一された「戻る」ボタンのデザイン（style.cssの内容と一致させました） */
 .back-link { 
   display: inline-block;
   margin-top: 30px;
@@ -79,14 +89,8 @@ body {
 </head>
 <body>
 
-<!-- 言語切り替えセレクトボックス（画面右上） -->
 <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
-  <select id="language-select" onchange="window.setLanguage(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
-    <option value="ja">日本語</option>
-    <option value="en">English</option>
-    <option value="es">Español</option>
-    <option value="pt">Português</option>
-  </select>
+  <a href="/language?return_to=/difficulty?mode=<%= @mode %>" class="lang-page-btn" data-i18n="menu.language_select">🌐 言語切り替え</a>
 </div>
 
 <div class="card-box">
@@ -101,7 +105,6 @@ body {
 
 <a href="/modes" class="back-link" data-i18n="difficulty_select.back_to_modes">← モード選択に戻る</a>
 
-<!-- 共通の多言語切り替えスクリプト -->
 <script src="/js/i18n.js"></script>
 </body>
 </html>

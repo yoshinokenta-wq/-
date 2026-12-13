@@ -5,8 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>面接練習</title>
 <link rel="stylesheet" href="/style.css">
+<style>
+  .lang-page-btn {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+</style>
 </head>
 <body class="interview-page">
+<div style="position: fixed; top: 16px; right: 20px; z-index: 1000;">
+  <a href="/language?return_to=<%= ERB::Util.url_encode("/interview?mode=#{@mode}&difficulty=#{@difficulty}") %>" class="lang-page-btn" data-i18n="menu.language_select">🌐 言語切り替え</a>
+</div>
+
 <div class="interview-container">
   <header class="interview-header">
     <div class="header-info">
@@ -115,6 +133,7 @@
     loggedIn: <%= @user ? 'true' : 'false' %>
   };
 </script>
+<script src="/js/i18n.js"></script>
 <script src="/script.js"></script>
 </body>
 </html>

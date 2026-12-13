@@ -3,9 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ログイン - 面接練習</title>
+<title data-i18n="login.page_title">ログイン - 面接練習</title>
 <link rel="stylesheet" href="/style.css">
 <style>
+  .lang-page-btn {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
   .auth-box {
     max-width: 420px;
     margin: 48px auto;
@@ -76,9 +88,13 @@
 </style>
 </head>
 <body>
+  <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
+    <a href="/language?return_to=/login" class="lang-page-btn" data-i18n="menu.language_select">🌐 言語切り替え</a>
+  </div>
+
   <div class="auth-box">
-    <h1>ログイン</h1>
-    <p class="auth-sub">ログインすると評価履歴の保存やプロフィール連携が使えます（未ログインでも面接は可能です）。</p>
+    <h1 data-i18n="login.title">ログイン</h1>
+    <p class="auth-sub" data-i18n="login.subtitle">ログインすると評価履歴の保存やプロフィール連携が使えます（未ログインでも面接は可能です）。</p>
 
     <% if @error %>
       <div class="error-msg"><%= @error %></div>
@@ -87,20 +103,22 @@
     <form action="/login" method="post">
       <input type="hidden" name="return_to" value="<%= @return_to %>">
       <div class="form-group">
-        <label for="email">メールアドレス</label>
+        <label for="email" data-i18n="login.email_label">メールアドレス</label>
         <input type="email" id="email" name="email" value="<%= @form_email %>" required>
       </div>
       <div class="form-group">
-        <label for="password">パスワード</label>
+        <label for="password" data-i18n="login.password_label">パスワード</label>
         <input type="text" id="password" name="password" autocomplete="off" required>
       </div>
-      <button type="submit" class="submit-btn">ログインする</button>
+      <button type="submit" class="submit-btn" data-i18n="login.submit_btn">ログインする</button>
     </form>
 
     <div class="auth-links">
-      <a href="/signup">新規アカウント登録</a>
-      <a href="/modes">モード選択へ戻る</a>
+      <a href="/signup" data-i18n="login.signup_link">新規アカウント登録</a>
+      <a href="/modes" data-i18n="login.back_to_modes">モード選択へ戻る</a>
     </div>
   </div>
+
+  <script src="/js/i18n.js"></script>
 </body>
 </html>

@@ -79,17 +79,25 @@
     font-weight: 600;
     color: #047857;
   }
+  .lang-page-btn {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
 </style>
 </head>
 <body>
 
+<!-- 言語切り替えページへ遷移するボタン（画面右上） -->
 <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
-  <select id="language-select" onchange="window.setLanguage(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
-    <option value="ja">日本語</option>
-    <option value="en">English</option>
-    <option value="es">Español</option>
-    <option value="pt">Português</option>
-  </select>
+  <a href="/language?return_to=/progress" class="lang-page-btn" data-i18n="menu.language_select">🌐 言語切り替え</a>
 </div>
 
 <div class="full-screen-container" style="justify-content: flex-start; overflow-y: auto;">
@@ -345,13 +353,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const updated = evaluateGoalsWithHistory(currentProgressState);
   renderProgressPage();
   if (updated) syncProgressToServer();
-
-  const select = document.getElementById('language-select');
-  if (select) {
-    select.addEventListener('change', () => {
-      setTimeout(renderProgressPage, 150);
-    });
-  }
   setTimeout(renderProgressPage, 150);
 });
 window.addEventListener('languageChanged', renderProgressPage);
