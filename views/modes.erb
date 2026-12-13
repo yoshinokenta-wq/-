@@ -32,6 +32,67 @@
     border-color: #4f46e5;
     color: #ffffff;
   }
+  .top-goal-banner {
+    width: 100%;
+    max-width: 820px;
+    margin: 56px auto 14px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .top-goal-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+  }
+  .top-goal-level {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #1e40af;
+  }
+  .top-goal-main {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #111827;
+  }
+  .top-goal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .progress-nav-btn {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .modes-level-link {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background-color: #eff6ff;
+    border: 1px solid #93c5fd;
+    color: #1e40af;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  ruby rt {
+    font-size: 0.62em;
+    color: #475569;
+  }
 </style>
 </head>
 <body>
@@ -47,7 +108,7 @@
 
 <!-- 言語選択セレクトボックス（画面右上に配置） -->
 <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
- <select id="language-select" onchange="window.setLanguage(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
+ <select id="language-select" onchange="onModesLanguageChange(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
   <option value="ja">日本語</option>
   <option value="en">English</option>
   <option value="es">Español</option>
@@ -55,7 +116,23 @@
 </select>
 </div>
 
-<div class="full-screen-container">
+<div class="full-screen-container" style="justify-content: flex-start; padding-top: 12px;">
+  <!-- 画面上部の目標バナー＆実績ノートボタン -->
+  <div id="top-goal-banner" class="top-goal-banner">
+    <div class="top-goal-info">
+      <div id="top-goal-level" class="top-goal-level"></div>
+      <div id="top-goal-text" class="top-goal-text top-goal-main"></div>
+    </div>
+    <div class="top-goal-actions">
+      <a href="/progress" id="progress-page-btn" class="progress-nav-btn">
+        <ruby>実績<rt>じっせき</rt></ruby>ノート
+      </a>
+      <a href="/level-check" id="modes-level-check-link" class="modes-level-link">
+        <ruby>日本語<rt>にほんご</rt></ruby>レベルを<ruby>測定<rt>そくてい</rt></ruby>する
+      </a>
+    </div>
+  </div>
+
   <h2 data-i18n="mode_select.title">モード選択</h2>
 
   <div class="staggered-grid">
@@ -99,7 +176,124 @@
   <a href="/" class="back-link" data-i18n="mode_select.back_to_top">← トップに戻る</a>
 </div>
 
-<!-- 共通の多言語切り替えスクリプト -->
 <script src="/js/i18n.js"></script>
+<script>
+const SERVER_USER_STATE = <%= (@user ? {
+  japanese_rank: @user['japanese_rank'].to_s,
+  japanese_jlpt: @user['japanese_jlpt'].to_s,
+  next_goal_text: @user['next_goal_text'].to_s,
+  next_goal_json: @user['next_goal_json'].to_s,
+  progress_data: @user['progress_data'].to_s
+} : nil).to_json %>;
+
+const MODES_I18N = {
+  ja: {
+    levelLink: '<ruby>日本語<rt>にほんご</rt></ruby>レベルを<ruby>測定<rt>そくてい</rt></ruby>する',
+    progressBtn: '<ruby>実績<rt>じっせき</rt></ruby>ノート',
+    noLevel: '<ruby>日本語<rt>にほんご</rt></ruby>レベル：未測定',
+    noGoal: '<ruby>次<rt>つぎ</rt></ruby>の<ruby>目標<rt>もくひょう</rt></ruby>：まずは<ruby>日本語<rt>にほんご</rt></ruby>レベルを<ruby>測定<rt>そくてい</rt></ruby>して<ruby>目標<rt>もくひょう</rt></ruby>を<ruby>決<rt>き</rt></ruby>めよう！',
+    goalPrefix: '<ruby>次<rt>つぎ</rt></ruby>の<ruby>目標<rt>もくひょう</rt></ruby>：'
+  },
+  en: {
+    levelLink: 'Check Japanese Level',
+    progressBtn: 'Progress Log',
+    noLevel: 'Japanese Level: Not measured yet',
+    noGoal: 'Next Goal: Check your Japanese level first to set your goal!',
+    goalPrefix: 'Next Goal: '
+  },
+  es: {
+    levelLink: 'Evaluar nivel de japonés',
+    progressBtn: 'Registro de logros',
+    noLevel: 'Nivel de japonés: Sin evaluar',
+    noGoal: 'Siguiente meta: ¡Evalúa primero tu nivel de japonés para fijar tu meta!',
+    goalPrefix: 'Siguiente meta: '
+  },
+  pt: {
+    levelLink: 'Avaliar nível de japonês',
+    progressBtn: 'Diário de conquistas',
+    noLevel: 'Nível de japonês: Não avaliado',
+    noGoal: 'Próxima meta: Avalie seu nível de japonês primeiro para definir sua meta!',
+    goalPrefix: 'Próxima meta: '
+  }
+};
+
+function parseJsonSafe(str, fallback = null) {
+  if (!str || typeof str !== 'string') return fallback;
+  try {
+    return JSON.parse(str);
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function getEffectiveState() {
+  const localRaw = parseJsonSafe(localStorage.getItem('interview_app.level_assessment'), null);
+  let rank = localRaw?.rank || '';
+  let jlpt = localRaw?.jlptKey || '';
+  let nextGoal = '';
+
+  if (Array.isArray(localRaw?.goals) && localRaw.goals.length > 0) {
+    const active = localRaw.goals.find((g) => !g.achieved) || localRaw.goals[0];
+    nextGoal = active.text || '';
+  }
+
+  if (SERVER_USER_STATE) {
+    if (SERVER_USER_STATE.japanese_rank) rank = SERVER_USER_STATE.japanese_rank;
+    if (SERVER_USER_STATE.japanese_jlpt) jlpt = SERVER_USER_STATE.japanese_jlpt;
+    const serverGoalObj = parseJsonSafe(SERVER_USER_STATE.next_goal_json, null);
+    if (serverGoalObj?.text) {
+      nextGoal = serverGoalObj.text;
+    } else if (SERVER_USER_STATE.next_goal_text) {
+      nextGoal = SERVER_USER_STATE.next_goal_text;
+    }
+  }
+
+  return { rank, jlpt, nextGoal };
+}
+
+function renderModesBanner() {
+  const select = document.getElementById('language-select');
+  const saved = localStorage.getItem('app_language');
+  const lang = MODES_I18N[select?.value] ? select.value : (MODES_I18N[saved] ? saved : 'ja');
+  const dict = MODES_I18N[lang] || MODES_I18N.ja;
+
+  const linkEl = document.getElementById('modes-level-check-link');
+  const progEl = document.getElementById('progress-page-btn');
+  const levelEl = document.getElementById('top-goal-level');
+  const goalEl = document.getElementById('top-goal-text');
+
+  if (linkEl) linkEl.innerHTML = dict.levelLink;
+  if (progEl) progEl.innerHTML = dict.progressBtn;
+
+  const state = getEffectiveState();
+  if (levelEl) {
+    levelEl.innerHTML = state.rank
+      ? `Rank ${state.rank}${state.jlpt ? ` (${state.jlpt})` : ''}`
+      : dict.noLevel;
+  }
+  if (goalEl) {
+    goalEl.innerHTML = state.nextGoal
+      ? `${dict.goalPrefix}${state.nextGoal}`
+      : dict.noGoal;
+  }
+}
+
+function onModesLanguageChange(val) {
+  localStorage.setItem('app_language', val);
+  if (typeof window.setLanguage === 'function') {
+    window.setLanguage(val);
+  }
+  renderModesBanner();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const saved = localStorage.getItem('app_language');
+  const select = document.getElementById('language-select');
+  if (saved && MODES_I18N[saved] && select) {
+    select.value = saved;
+  }
+  renderModesBanner();
+});
+</script>
 </body>
 </html>
