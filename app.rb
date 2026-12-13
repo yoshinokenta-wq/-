@@ -79,12 +79,75 @@ class LiveDemoApp < Sinatra::Base
 
   get '/' do
     @user = current_user
+    if !logged_in? && !session[:level_checked]
+      redirect '/level-check'
+    end
     erb :index
   end
 
   get '/modes' do
     @user = current_user
+    if !logged_in? && !session[:level_checked]
+      redirect '/level-check'
+    end
     erb :modes
+  end
+
+  # 初回ユーザー向け：日本語レベル測定＆目標設定ガイド
+  get '/level-check' do
+    @user = current_user
+    session[:level_checked] = true
+    erb :level_check
+  end
+
+  # 実績ノートページ：目標達成率・次のランクまでの目標・面接評価記録
+  get '/progress' do
+    @user = current_user
+    @evaluations = logged_in? ? AppDatabase.list_evaluations(@user['id']) : []
+    erb :progress
+  end
+
+  # ログインユーザーの日本語レベル・次の目標・実績ノートの進捗を保存
+  post '/api/progress' do
+    content_type :json
+
+    unless logged_in?
+      status 401
+      return { ok: false, error: 'ログインが必要です' }.to_json
+    end
+
+    payload = begin
+      JSON.parse(request.body.read)
+    rescue JSON::ParserError
+      {}
+    end
+
+    begin
+      updated_user = AppDatabase.update_user_learning_state(
+        user_id: current_user['id'],
+        japanese_rank: payload['japanese_rank'],
+        japanese_jlpt: payload['japanese_jlpt'],
+        next_goal_text: payload['next_goal_text'],
+        next_goal_json: payload['next_goal_json'],
+        progress_data: payload['progress_data']
+      )
+      @current_user = updated_user
+
+      {
+        ok: true,
+        user: {
+          id: updated_user['id'],
+          japanese_rank: updated_user['japanese_rank'],
+          japanese_jlpt: updated_user['japanese_jlpt'],
+          next_goal_text: updated_user['next_goal_text'],
+          next_goal_json: updated_user['next_goal_json'],
+          progress_data: updated_user['progress_data']
+        }
+      }.to_json
+    rescue => e
+      status 422
+      { ok: false, error: e.message }.to_json
+    end
   end
 
   # 新規登録（メアド＋パスワード＋名前を必須とし、他項目は後からマイページで編集）
@@ -321,10 +384,52 @@ class LiveDemoApp < Sinatra::Base
     { type: 'evaluation', saved: saved, result: result }.to_json
   end
 
-  # 単語帳モード: 面接で頻出する用語を返す
+  # 単語帳モード: 面接で頻出する用語＋ユーザー登録単語を返す
   get '/vocabulary' do
-    @vocabulary = InterviewData.vocabulary
+    @user = current_user
+    @vocab_notice = session.delete(:vocab_notice)
+    @vocab_error = session.delete(:vocab_error)
+
+    custom_items = if logged_in?
+      AppDatabase.list_vocabulary_items(@user['id']).map do |row|
+        {
+          id: "custom_#{row['id']}",
+          word: row['word'],
+          reading: row['reading'],
+          meaning: row['meaning'],
+          example: row['example'].to_s.empty? ? nil : row['example'],
+          custom: true
+        }
+      end
+    else
+      []
+    end
+
+    @vocabulary = custom_items + InterviewData.vocabulary
     erb :vocabulary
+  end
+
+  # 単語帳モード: ユーザー自身が単語と意味を登録
+  post '/vocabulary' do
+    unless logged_in?
+      session[:vocab_error] = '単語を登録するにはログインしてください。'
+      redirect '/login?return_to=/vocabulary'
+    end
+
+    begin
+      AppDatabase.create_vocabulary_item(
+        user_id: current_user['id'],
+        word: params[:word],
+        reading: params[:reading],
+        meaning: params[:meaning],
+        example: params[:example]
+      )
+      session[:vocab_notice] = '単語を登録しました！'
+    rescue => e
+      session[:vocab_error] = e.message
+    end
+
+    redirect '/vocabulary'
   end
 
   # 並び替えモード: 面接マナーの並べ替え問題を返す
@@ -368,7 +473,6 @@ if __FILE__ == $PROGRAM_NAME
   end
 
   puts "========================================================="
-  puts " Gemini 3.8 Live Demo Server started!"
   puts " URL: http://localhost:#{port}"
   puts " PID: #{Process.pid}"
   puts " Press Ctrl+C or run 'ruby kill_app.rb' to stop."
