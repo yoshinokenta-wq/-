@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">日本語レベル測定</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+.level-check-wrap {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+.level-card {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  margin-bottom: 20px;
+}
+
+.greeting-box {
+  font-size: 1.15rem;
+  font-weight: bold;
+  color: #1f2937;
+  line-height: 1.8;
+  margin-bottom: 8px;
+}
+
+.question-block {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.question-block:last-of-type {
+  border-bottom: none;
+  margin-bottom: 8px;
+  padding-bottom: 0;
+}
+
+.question-label {
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #2563eb;
+  margin-bottom: 6px;
+}
+
+.question-sentence {
+  font-size: 1.08rem;
+  line-height: 2.1;
+  color: #111827;
+  margin-bottom: 12px;
+}
+
+.highlight-word {
+  background: #fef3c7;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+.choices-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.choice-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.15s ease;
+}
+
+.choice-option:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.primary-btn {
+  padding: 12px 24px;
+  border-radius: 10px;
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.primary-btn:hover {
+  background: #1d4ed8;
+}
+
+.secondary-btn {
+  display: inline-block;
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: 1px solid #2563eb;
+  background: #fff;
+  color: #2563eb;
+  font-size: 0.98rem;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.result-messages p {
+  line-height: 1.9;
+  margin-bottom: 12px;
+  font-size: 1.05rem;
+  color: #1f2937;
+}
+
+.rank-badge {
+  display: inline-block;
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: bold;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-left: 6px;
+}
+
+.goal-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.goal-item {
+  background: #f1f5f9;
+  border-left: 4px solid #2563eb;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 0.98rem;
+  line-height: 1.7;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+ruby rt {
+  font-size: 0.62em;
+  color: #4b5563;
+}
+</style>
+</head>
+<body>
+
+<div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
+  <select id="language-select" onchange="onLanguageChange(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
+    <option value="ja">日本語</option>
+    <option value="en">English</option>
+    <option value="es">Español</option>
+    <option value="pt">Português</option>
+  </select>
+</div>
+
+<div class="full-screen-container" style="justify-content: flex-start; overflow-y: auto;">
+  <div class="level-check-wrap">
+    <div class="level-card">
+      <div id="greeting-text" class="greeting-box"></div>
+    </div>
+
+    <form id="level-quiz-form" class="level-card">
+      <div class="question-block">
+        <div id="q1-label" class="question-label"></div>
+        <div id="q1-sentence" class="question-sentence"></div>
+        <div class="choices-row">
+          <label class="choice-option">
+            <input type="radio" name="q1" value="1" required>
+            <span id="q1-choice-1"></span>
+          </label>
+          <label class="choice-option">
+            <input type="radio" name="q1" value="2">
+            <span id="q1-choice-2"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div id="q2-label" class="question-label"></div>
+        <div id="q2-sentence" class="question-sentence"></div>
+        <div class="choices-row">
+          <label class="choice-option">
+            <input type="radio" name="q2" value="1" required>
+            <span id="q2-choice-1"></span>
+          </label>
+          <label class="choice-option">
+            <input type="radio" name="q2" value="2">
+            <span id="q2-choice-2"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div id="q3-label" class="question-label"></div>
+        <div id="q3-sentence" class="question-sentence"></div>
+        <div class="choices-row">
+          <label class="choice-option">
+            <input type="radio" name="q3" value="1" required>
+            <span id="q3-choice-1"></span>
+          </label>
+          <label class="choice-option">
+            <input type="radio" name="q3" value="2">
+            <span id="q3-choice-2"></span>
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px; text-align: right;">
+        <button id="submit-btn" type="submit" class="primary-btn"></button>
+      </div>
+    </form>
+
+    <div id="result-card" class="level-card" style="display: none;">
+      <div class="result-messages">
+        <p id="result-level-line"></p>
+        <p id="result-encouragement-line"></p>
+        <p id="result-first-goal-line"></p>
+      </div>
+
+      <ul id="goals-list" class="goal-list"></ul>
+      <div id="sync-notice" style="font-size: 0.9rem; color: #047857; font-weight: 600; margin-bottom: 10px;"></div>
+
+      <div class="action-row">
+        <a id="start-practice-btn" href="/interview?mode=practice&difficulty=easy" class="primary-btn" style="text-decoration: none;"></a>
+        <a id="progress-link-btn" href="/progress" class="secondary-btn"><ruby>実績<rt>じっせき</rt></ruby>ノートへ</a>
+        <a id="signup-link-btn" href="/signup" class="secondary-btn"></a>
+        <button id="retry-btn" type="button" class="secondary-btn" onclick="resetAssessment()"></button>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 12px;">
+      <a id="back-link" href="/" class="back-link">← トップに戻る</a>
+    </div>
+  </div>
+</div>
+
+<script src="/js/i18n.js"></script>
+<script>
+const IS_LOGGED_IN = <%= logged_in?.to_s %>;
+const CORRECT_ANSWERS = { q1: '1', q2: '1', q3: '1' };
+
+const RANK_CONFIG = {
+  A: { rankCode: 'A', difficulty: 'hard', jlptKey: 'n4_n3', thresholds: [2.0, 3.0, 4.5] },
+  B: { rankCode: 'B', difficulty: 'normal', jlptKey: 'n3_n2', thresholds: [2.0, 3.0, 4.5] },
+  C: { rankCode: 'C', difficulty: 'easy', jlptKey: 'n2_n1', thresholds: [2.0, 3.0, 4.5] }
+};
+
+const LEVEL_I18N = {
+  ja: {
+    pageTitle: '日本語レベル<ruby>測定<rt>そくてい</rt></ruby>',
+    greeting: 'こんにちは、<ruby>まずは<rt>まずは</rt></ruby><ruby>貴方<rt>あなた</rt></ruby>の<ruby>日本語<rt>にほんご</rt></ruby>レベルを<ruby>測定<rt>そくてい</rt></ruby>させてね',
+    q1Label: '<ruby>問一<rt>もんいち</rt></ruby>',
+    q1Sentence: '<ruby>私<rt>わたし</rt></ruby>は<ruby>将来<rt>しょうらい</rt></ruby>、<ruby>医療<rt>いりょう</rt></ruby>の<ruby>分野<rt>ぶんや</rt></ruby>で<span class="highlight-word">【<ruby>貢献<rt>こうけん</rt></ruby>】</span>したいと<ruby>考<rt>かんが</rt></ruby>えています。',
+    q1Choice1: '1. こうけん',
+    q1Choice2: '2. こうげん',
+    q2Label: '<ruby>問二<rt>もんに</rt></ruby>',
+    q2Sentence: '<ruby>貴校<rt>きこう</rt></ruby>の<ruby>国際<rt>こくさい</rt></ruby><ruby>交流<rt>こうりゅう</rt></ruby>プログラムに<ruby>強<rt>つよ</rt></ruby>く<span class="highlight-word">【<ruby>魅力<rt>みりょく</rt></ruby>】</span>を<ruby>感<rt>かん</rt></ruby>じ、<ruby>志望<rt>しぼう</rt></ruby>いたしました。',
+    q2Choice1: '1. みりょく',
+    q2Choice2: '2. びりょく',
+    q3Label: '<ruby>問三<rt>もんさん</rt></ruby>',
+    q3Sentence: '<ruby>中学校<rt>ちゅうがっこう</rt></ruby>では、<ruby>文化祭<rt>ぶんかさい</rt></ruby>の<span class="highlight-word">【<ruby>準備<rt>じゅんび</rt></ruby>】</span>をクラス<ruby>全員<rt>ぜんいん</rt></ruby>で<ruby>協力<rt>きょうりょく</rt></ruby>して<ruby>行<rt>おこな</rt></ruby>いました。',
+    q3Choice1: '1. じゅんび',
+    q3Choice2: '2. しゅんび',
+    submitBtn: '<ruby>回答<rt>かいとう</rt></ruby>してレベルを<ruby>確認<rt>かくにん</rt></ruby>する',
+    rankNames: { A: 'ランクA', B: 'ランクB', C: 'ランクC' },
+    jlptNames: { n4_n3: '日本語レベルN4〜N3相当', n3_n2: '日本語レベルN3〜N2相当', n2_n1: '日本語レベルN2〜N1相当' },
+    resultLevel: (rankLabel, jlptLabel) =>
+      `<ruby>貴方<rt>あなた</rt></ruby>の<ruby>日本語<rt>にほんご</rt></ruby>レベルがわかったよ。<ruby>貴方<rt>あなた</rt></ruby>の<ruby>日本語<rt>にほんご</rt></ruby>レベルは<span class="rank-badge">${rankLabel}（${jlptLabel}）</span>`,
+    encouragement: '<ruby>思<rt>おも</rt></ruby>ってたより<ruby>低<rt>ひく</rt></ruby>くて<ruby>落<rt>お</rt></ruby>ち<ruby>込<rt>こ</rt></ruby>んだかな？でも<ruby>大丈夫<rt>だいじょうぶ</rt></ruby>！このアプリを<ruby>使<rt>つか</rt></ruby>って<ruby>日本語<rt>にほんご</rt></ruby>の<ruby>練習<rt>れんしゅう</rt></ruby>をしていこう！',
+    firstGoal: (firstGoalText) =>
+      `<ruby>最初<rt>さいしょ</rt></ruby>の<ruby>目標<rt>もくひょう</rt></ruby>は「${firstGoalText}」だよ！やってみよう！`,
+    goalPrefix: ['①', '②', '③'],
+    goalText: (diff, score) =>
+      `<ruby>面接<rt>めんせつ</rt></ruby>の<ruby>練習<rt>れんしゅう</rt></ruby>モード ${diff} で<ruby>評価<rt>ひょうか</rt></ruby> ${score.toFixed(1)} <ruby>以上<rt>いじょう</rt></ruby>を<ruby>取<rt>と</rt></ruby>ろう！`,
+    startPractice: 'まずは<ruby>練習<rt>れんしゅう</rt></ruby>モードを<ruby>始<rt>はじ</rt></ruby>める',
+    signupBtn: '<ruby>登録<rt>とうろく</rt></ruby>して<ruby>記録<rt>きろく</rt></ruby>を<ruby>残<rt>のこ</rt></ruby>す',
+    retryBtn: 'もう一度<ruby>測定<rt>そくてい</rt></ruby>する',
+    backLink: '← トップに<ruby>戻<rt>もど</rt></ruby>る'
+  },
+  en: {
+    pageTitle: 'Japanese Level Check',
+    greeting: 'Hello! First, let me check your Japanese level.',
+    q1Label: 'Question 1',
+    q1Sentence: 'In the future, I hope to <span class="highlight-word">[contribute / 貢献]</span> in the medical field.',
+    q1Choice1: '1. kouken',
+    q1Choice2: '2. kougen',
+    q2Label: 'Question 2',
+    q2Sentence: 'I felt strongly <span class="highlight-word">[attracted / 魅力]</span> to your school’s international exchange program and applied.',
+    q2Choice1: '1. miryoku',
+    q2Choice2: '2. biryoku',
+    q3Label: 'Question 3',
+    q3Sentence: 'In junior high school, the whole class cooperated to <span class="highlight-word">[prepare / 準備]</span> for the cultural festival.',
+    q3Choice1: '1. junbi',
+    q3Choice2: '2. shunbi',
+    submitBtn: 'Check My Japanese Level',
+    rankNames: { A: 'Rank A', B: 'Rank B', C: 'Rank C' },
+    jlptNames: { n4_n3: 'JLPT N4–N3 equivalent', n3_n2: 'JLPT N3–N2 equivalent', n2_n1: 'JLPT N2–N1 equivalent' },
+    resultLevel: (rankLabel, jlptLabel) =>
+      `I found your Japanese level! Your Japanese level is <span class="rank-badge">${rankLabel} (${jlptLabel})</span>`,
+    encouragement: 'Were you a little discouraged if it felt lower than expected? No worries! Let’s practice Japanese using this app!',
+    firstGoal: (firstGoalText) =>
+      `Your first goal is: "${firstGoalText}" Let’s give it a try!`,
+    goalPrefix: ['1.', '2.', '3.'],
+    goalText: (diff, score) =>
+      `Get a score of ${score.toFixed(1)} or higher in Interview Practice Mode (${diff})!`,
+    startPractice: 'Start Practice Mode',
+    signupBtn: 'Sign Up to Save Progress',
+    retryBtn: 'Take the Check Again',
+    backLink: '← Back to Top'
+  },
+  es: {
+    pageTitle: 'Evaluación de nivel de japonés',
+    greeting: '¡Hola! Primero, déjame medir tu nivel de japonés.',
+    q1Label: 'Pregunta 1',
+    q1Sentence: 'En el futuro, quiero <span class="highlight-word">[contribuir / 貢献]</span> en el área médica.',
+    q1Choice1: '1. kouken',
+    q1Choice2: '2. kougen',
+    q2Label: 'Pregunta 2',
+    q2Sentence: 'Sentí una gran <span class="highlight-word">[atracción / 魅力]</span> por el programa de intercambio internacional de su escuela y postulé.',
+    q2Choice1: '1. miryoku',
+    q2Choice2: '2. biryoku',
+    q3Label: 'Pregunta 3',
+    q3Sentence: 'En secundaria, toda la clase cooperó para <span class="highlight-word">[preparar / 準備]</span> el festival cultural.',
+    q3Choice1: '1. junbi',
+    q3Choice2: '2. shunbi',
+    submitBtn: 'Ver mi nivel de japonés',
+    rankNames: { A: 'Rango A', B: 'Rango B', C: 'Rango C' },
+    jlptNames: { n4_n3: 'Equivalente a JLPT N4–N3', n3_n2: 'Equivalente a JLPT N3–N2', n2_n1: 'Equivalente a JLPT N2–N1' },
+    resultLevel: (rankLabel, jlptLabel) =>
+      `¡Ya sabemos tu nivel de japonés! Tu nivel es <span class="rank-badge">${rankLabel} (${jlptLabel})</span>`,
+    encouragement: '¿Te desanimaste un poco si fue más bajo de lo que esperabas? ¡No te preocupes! ¡Practiquemos japonés con esta app!',
+    firstGoal: (firstGoalText) =>
+      `¡Tu primer objetivo es: "${firstGoalText}" ¡Vamos a intentarlo!`,
+    goalPrefix: ['1.', '2.', '3.'],
+    goalText: (diff, score) =>
+      `¡Obtén una puntuación de ${score.toFixed(1)} o más en el modo de práctica de entrevista (${diff})!`,
+    startPractice: 'Comenzar modo de práctica',
+    signupBtn: 'Registrarse para guardar',
+    retryBtn: 'Repetir la prueba',
+    backLink: '← Volver al inicio'
+  },
+  pt: {
+    pageTitle: 'Avaliação de nível de japonês',
+    greeting: 'Olá! Primeiro, deixe-me medir o seu nível de japonês.',
+    q1Label: 'Pergunta 1',
+    q1Sentence: 'No futuro, pretendo <span class="highlight-word">[contribuir / 貢献]</span> na área da saúde.',
+    q1Choice1: '1. kouken',
+    q1Choice2: '2. kougen',
+    q2Label: 'Pergunta 2',
+    q2Sentence: 'Senti forte <span class="highlight-word">[atração / 魅力]</span> pelo programa de intercâmbio internacional da instituição e me candidatei.',
+    q2Choice1: '1. miryoku',
+    q2Choice2: '2. biryoku',
+    q3Label: 'Pergunta 3',
+    q3Sentence: 'No ensino fundamental II, toda a turma cooperou para <span class="highlight-word">[preparar / 準備]</span> o festival cultural.',
+    q3Choice1: '1. junbi',
+    q3Choice2: '2. shunbi',
+    submitBtn: 'Verificar meu nível de japonês',
+    rankNames: { A: 'Nível A', B: 'Nível B', C: 'Nível C' },
+    jlptNames: { n4_n3: 'Equivalente a JLPT N4–N3', n3_n2: 'Equivalente a JLPT N3–N2', n2_n1: 'Equivalente a JLPT N2–N1' },
+    resultLevel: (rankLabel, jlptLabel) =>
+      `Descobrimos o seu nível de japonês! Seu nível é <span class="rank-badge">${rankLabel} (${jlptLabel})</span>`,
+    encouragement: 'Ficou um pouco desanimado se pareceu menor do que esperava? Tudo bem! Vamos praticar japonês usando este app!',
+    firstGoal: (firstGoalText) =>
+      `Seu primeiro objetivo é: "${firstGoalText}" Vamos tentar!`,
+    goalPrefix: ['1.', '2.', '3.'],
+    goalText: (diff, score) =>
+      `Consiga nota ${score.toFixed(1)} ou superior no modo de prática de entrevista (${diff})!`,
+    startPractice: 'Iniciar modo de prática',
+    signupBtn: 'Cadastrar-se para salvar',
+    retryBtn: 'Refazer a avaliação',
+    backLink: '← Voltar ao início'
+  }
+};
+
+let lastAssessment = null;
+
+function getCurrentLang() {
+  const select = document.getElementById('language-select');
+  const saved = localStorage.getItem('app_language');
+  return LEVEL_I18N[select?.value] ? select.value : (LEVEL_I18N[saved] ? saved : 'ja');
+}
+
+function determineRank(correctCount) {
+  if (correctCount >= 3) return RANK_CONFIG.A;
+  if (correctCount === 2) return RANK_CONFIG.B;
+  return RANK_CONFIG.C;
+}
+
+function buildGoalsPayload(rankCfg, lang) {
+  const dict = LEVEL_I18N[lang] || LEVEL_I18N.ja;
+  return rankCfg.thresholds.map((threshold, idx) => ({
+    id: `${rankCfg.rankCode.toLowerCase()}_goal_${idx + 1}`,
+    order: idx + 1,
+    prefix: dict.goalPrefix[idx],
+    mode: 'practice',
+    difficulty: rankCfg.difficulty,
+    targetScore: threshold,
+    achieved: false,
+    bestScore: null,
+    text: dict.goalText(rankCfg.difficulty, threshold)
+  }));
+}
+
+async function saveAssessmentPayload(payload) {
+  localStorage.setItem('interview_app.level_assessment', JSON.stringify(payload));
+  const noticeEl = document.getElementById('sync-notice');
+
+  if (!IS_LOGGED_IN) {
+    if (noticeEl) noticeEl.textContent = '結果を保存しました（ログイン中ならアカウントにも自動保存されます）。';
+    return;
+  }
+
+  const firstGoal = payload.goals?.[0] || {};
+  try {
+    const res = await fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        japanese_rank: payload.rank,
+        japanese_jlpt: payload.jlptKey,
+        next_goal_text: firstGoal.text || '',
+        next_goal_json: firstGoal,
+        progress_data: payload
+      })
+    });
+    const data = await res.json();
+    if (noticeEl) {
+      noticeEl.textContent = data.ok
+        ? 'ログイン情報（日本語レベル・次の目標・実績ノート進捗）を保存しました！'
+        : '保存中にエラーが発生しました。';
+    }
+  } catch (_) {
+    if (noticeEl) noticeEl.textContent = '通信エラーが発生しました。';
+  }
+}
+
+function renderTexts() {
+  const lang = getCurrentLang();
+  const dict = LEVEL_I18N[lang] || LEVEL_I18N.ja;
+
+  document.documentElement.lang = lang;
+  document.getElementById('page-title').innerHTML = dict.pageTitle;
+  document.getElementById('greeting-text').innerHTML = dict.greeting;
+
+  document.getElementById('q1-label').innerHTML = dict.q1Label;
+  document.getElementById('q1-sentence').innerHTML = dict.q1Sentence;
+  document.getElementById('q1-choice-1').textContent = dict.q1Choice1;
+  document.getElementById('q1-choice-2').textContent = dict.q1Choice2;
+
+  document.getElementById('q2-label').innerHTML = dict.q2Label;
+  document.getElementById('q2-sentence').innerHTML = dict.q2Sentence;
+  document.getElementById('q2-choice-1').textContent = dict.q2Choice1;
+  document.getElementById('q2-choice-2').textContent = dict.q2Choice2;
+
+  document.getElementById('q3-label').innerHTML = dict.q3Label;
+  document.getElementById('q3-sentence').innerHTML = dict.q3Sentence;
+  document.getElementById('q3-choice-1').textContent = dict.q3Choice1;
+  document.getElementById('q3-choice-2').textContent = dict.q3Choice2;
+
+  document.getElementById('submit-btn').innerHTML = dict.submitBtn;
+  document.getElementById('start-practice-btn').innerHTML = dict.startPractice;
+  document.getElementById('signup-link-btn').innerHTML = dict.signupBtn;
+  document.getElementById('retry-btn').innerHTML = dict.retryBtn;
+  document.getElementById('back-link').innerHTML = dict.backLink;
+
+  if (lastAssessment) {
+    renderResult(lastAssessment, lang);
+  }
+}
+
+function renderResult(assessment, lang) {
+  const dict = LEVEL_I18N[lang] || LEVEL_I18N.ja;
+  const rankCfg = RANK_CONFIG[assessment.rank] || RANK_CONFIG.C;
+  const rankLabel = dict.rankNames[rankCfg.rankCode];
+  const jlptLabel = dict.jlptNames[rankCfg.jlptKey];
+  const goals = buildGoalsPayload(rankCfg, lang);
+
+  const firstGoalDisplay = `${goals[0].prefix}${goals[0].text}`;
+
+  document.getElementById('result-level-line').innerHTML = dict.resultLevel(rankLabel, jlptLabel);
+  document.getElementById('result-encouragement-line').innerHTML = dict.encouragement;
+  document.getElementById('result-first-goal-line').innerHTML = dict.firstGoal(firstGoalDisplay);
+
+  const goalsListEl = document.getElementById('goals-list');
+  goalsListEl.innerHTML = goals.map((g) =>
+    `<li class="goal-item"><strong>${g.prefix}</strong> ${g.text}</li>`
+  ).join('');
+
+  document.getElementById('start-practice-btn').href =
+    `/interview?mode=practice&difficulty=${rankCfg.difficulty}`;
+
+  document.getElementById('result-card').style.display = 'block';
+}
+
+function onLanguageChange(value) {
+  localStorage.setItem('app_language', value);
+  if (typeof window.setLanguage === 'function') {
+    window.setLanguage(value);
+  }
+  renderTexts();
+}
+
+function resetAssessment() {
+  lastAssessment = null;
+  document.getElementById('level-quiz-form').reset();
+  document.getElementById('result-card').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.getElementById('level-quiz-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const answers = {
+    q1: formData.get('q1'),
+    q2: formData.get('q2'),
+    q3: formData.get('q3')
+  };
+
+  let correctCount = 0;
+  Object.keys(CORRECT_ANSWERS).forEach((key) => {
+    if (answers[key] === CORRECT_ANSWERS[key]) {
+      correctCount += 1;
+    }
+  });
+
+  const rankCfg = determineRank(correctCount);
+  const lang = getCurrentLang();
+  const goals = buildGoalsPayload(rankCfg, lang);
+  const payload = {
+    version: 1,
+    assessedAt: new Date().toISOString(),
+    correctCount: correctCount,
+    totalQuestions: 3,
+    rank: rankCfg.rankCode,
+    jlptKey: rankCfg.jlptKey,
+    recommendedDifficulty: rankCfg.difficulty,
+    achievementRate: 0,
+    nextGoalText: goals[0]?.text || '',
+    goals: goals
+  };
+
+  lastAssessment = payload;
+  renderResult(payload, lang);
+  await saveAssessmentPayload(payload);
+  document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+  const savedLang = localStorage.getItem('app_language');
+  const select = document.getElementById('language-select');
+  if (savedLang && LEVEL_I18N[savedLang] && select) {
+    select.value = savedLang;
+  }
+  renderTexts();
+});
+</script>
+</body>
+</html>
