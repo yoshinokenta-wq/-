@@ -47,6 +47,27 @@
     font-size: 14px;
     cursor: pointer;
   }
+  .level-guide-btn {
+    display: inline-block;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid #2563eb;
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+  .level-guide-btn:hover {
+    background-color: #dbeafe;
+    transform: translateY(-1px);
+  }
+  ruby rt {
+    font-size: 0.62em;
+    color: #475569;
+  }
 </style>
 </head>
 <body>
@@ -62,7 +83,7 @@
 
 <!-- 言語切り替えセレクトボックス -->
 <div class="language-container">
-<select id="language-select" onchange="window.setLanguage(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
+<select id="language-select" onchange="onTopLanguageChange(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
   <option value="ja">日本語</option>
   <option value="en">English</option>
   <option value="es">Español</option>
@@ -76,12 +97,50 @@
     <p data-i18n="app.subtitle">外国籍の中学生向け 高校入試面接練習</p>
   </div>
 
-  <div class="menu-buttons">
+  <div class="menu-buttons" style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+    <a href="/level-check" id="index-level-check-btn" class="level-guide-btn">
+      <ruby>日本語<rt>にほんご</rt></ruby>レベルを<ruby>測定<rt>そくてい</rt></ruby>する
+    </a>
     <a href="/modes" class="btn" data-i18n="menu.mode_select">モード選択</a>
   </div>
 </div>
 
 <!-- 共通の多言語切り替えスクリプトを読み込む -->
 <script src="/js/i18n.js"></script>
+<script>
+const INDEX_LEVEL_BTN_LABELS = {
+  ja: '<ruby>日本語<rt>にほんご</rt></ruby>レベルを<ruby>測定<rt>そくてい</rt></ruby>する',
+  en: 'Check Japanese Level',
+  es: 'Evaluar nivel de japonés',
+  pt: 'Avaliar nível de japonês'
+};
+
+function renderIndexLevelBtn() {
+  const select = document.getElementById('language-select');
+  const saved = localStorage.getItem('app_language');
+  const lang = INDEX_LEVEL_BTN_LABELS[select?.value] ? select.value : (INDEX_LEVEL_BTN_LABELS[saved] ? saved : 'ja');
+  const el = document.getElementById('index-level-check-btn');
+  if (el) {
+    el.innerHTML = INDEX_LEVEL_BTN_LABELS[lang] || INDEX_LEVEL_BTN_LABELS.ja;
+  }
+}
+
+function onTopLanguageChange(val) {
+  localStorage.setItem('app_language', val);
+  if (typeof window.setLanguage === 'function') {
+    window.setLanguage(val);
+  }
+  renderIndexLevelBtn();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const saved = localStorage.getItem('app_language');
+  const select = document.getElementById('language-select');
+  if (saved && INDEX_LEVEL_BTN_LABELS[saved] && select) {
+    select.value = saved;
+  }
+  renderIndexLevelBtn();
+});
+</script>
 </body>
 </html>
