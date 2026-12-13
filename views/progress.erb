@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title id="prog-page-title">実績ノート</title>
+<title data-i18n="progress.page_title">実績ノート</title>
 <link rel="stylesheet" href="/style.css">
 <style>
   .progress-wrap {
@@ -79,16 +79,12 @@
     font-weight: 600;
     color: #047857;
   }
-  ruby rt {
-    font-size: 0.62em;
-    color: #475569;
-  }
 </style>
 </head>
 <body>
 
 <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
-  <select id="language-select" onchange="onProgressLanguageChange(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
+  <select id="language-select" onchange="window.setLanguage(this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
     <option value="ja">日本語</option>
     <option value="en">English</option>
     <option value="es">Español</option>
@@ -98,44 +94,42 @@
 
 <div class="full-screen-container" style="justify-content: flex-start; overflow-y: auto;">
   <div class="progress-wrap">
-    <h2 id="prog-title" class="difficulty-title"><ruby>実績<rt>じっせき</rt></ruby>ノート</h2>
+    <h2 class="difficulty-title" data-i18n="progress.title">実績ノート</h2>
 
     <div class="progress-card">
-      <div id="prog-level-summary" style="font-weight: 700; font-size: 1.05rem; color: #1e3a8a;"></div>
+      <div id="prog-level-summary" style="font-weight: 700; font-size: 1.05rem; color: #1e3a8a;">現在の日本語レベル：</div>
       <div id="prog-next-rank-hint" style="margin-top: 6px; color: #374151; font-size: 0.95rem;"></div>
 
       <div style="margin-top: 14px; display: flex; justify-content: space-between; font-weight: 700;">
-        <span id="prog-rate-label"><ruby>目標<rt>もくひょう</rt></ruby><ruby>達成率<rt>たっせいりつ</rt></ruby></span>
+        <span data-i18n="progress.achievement_rate_label">目標達成率</span>
         <span id="prog-rate-value">0%</span>
       </div>
       <div class="progress-bar-track">
         <div id="prog-bar-fill" class="progress-bar-fill"></div>
       </div>
 
-      <div id="prog-next-goal-box" style="margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #eff6ff; color: #1e40af; font-weight: 700;"></div>
+      <div id="prog-next-goal-box" style="margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #eff6ff; color: #1e40af; font-weight: 700;">次の目標：</div>
     </div>
 
     <div class="progress-card">
       <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
-        <h3 id="prog-goals-heading" style="margin: 0;"><ruby>目標<rt>もくひょう</rt></ruby>リスト</h3>
-        <button id="prog-save-btn" type="button" class="small-btn" onclick="syncProgressToServer()">
-          <ruby>進捗<rt>しんちょく</rt></ruby>を<ruby>保存<rt>ほぞん</rt></ruby>する
-        </button>
+        <h3 style="margin: 0;" data-i18n="progress.goals_heading">目標リスト</h3>
+        <button type="button" class="small-btn" onclick="syncProgressToServer()" data-i18n="progress.save_progress_btn">進捗を保存する</button>
       </div>
       <ul id="prog-goals-list" class="goal-check-list"></ul>
       <div id="prog-save-status" class="save-status"></div>
     </div>
 
     <div class="progress-card">
-      <h3 id="prog-evals-heading" style="margin: 0 0 8px;"><ruby>面接<rt>めんせつ</rt></ruby>モードの<ruby>評価<rt>ひょうか</rt></ruby><ruby>記録<rt>きろく</rt></ruby></h3>
+      <h3 style="margin: 0 0 8px;" data-i18n="progress.evals_heading">面接モードの評価記録</h3>
       <% if @evaluations && !@evaluations.empty? %>
         <table class="eval-table">
           <thead>
             <tr>
-              <th><ruby>日時<rt>にちじ</rt></ruby></th>
-              <th>モード</th>
-              <th><ruby>難易度<rt>なんいど</rt></ruby></th>
-              <th><ruby>評価<rt>ひょうか</rt></ruby></th>
+              <th data-i18n="progress.col_datetime">日時</th>
+              <th data-i18n="progress.col_mode">モード</th>
+              <th data-i18n="progress.col_difficulty">難易度</th>
+              <th data-i18n="progress.col_score">評価</th>
             </tr>
           </thead>
           <tbody>
@@ -150,20 +144,17 @@
           </tbody>
         </table>
       <% else %>
-        <p id="prog-no-evals" style="color: #6b7280; margin: 8px 0 0;">
-          まだ<ruby>面接<rt>めんせつ</rt></ruby>モードの<ruby>評価<rt>ひょうか</rt></ruby><ruby>記録<rt>きろく</rt></ruby>がありません。<a href="/interview?mode=practice&difficulty=easy"><ruby>練習<rt>れんしゅう</rt></ruby>モード</a>で<ruby>挑戦<rt>ちょうせん</rt></ruby>してみよう！
-        </p>
+        <p style="color: #6b7280; margin: 8px 0 0;" data-i18n="progress.no_evals">まだ面接モードの評価記録がありません。</p>
       <% end %>
     </div>
 
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 12px;">
-      <a href="/modes" class="back-link">← モード選択に戻る</a>
-      <a href="/level-check" class="back-link"><ruby>日本語<rt>にほんご</rt></ruby>レベルを<ruby>測定<rt>そくてい</rt></ruby>し<ruby>直<rt>なお</rt></ruby>す</a>
+      <a href="/modes" class="back-link" data-i18n="progress.back_to_modes">← モード選択に戻る</a>
+      <a href="/level-check" class="back-link" data-i18n="progress.recheck_level">日本語レベルを測定し直す</a>
     </div>
   </div>
 </div>
 
-<script src="/js/i18n.js"></script>
 <script>
 const IS_LOGGED_IN = <%= logged_in?.to_s %>;
 const SERVER_EVALUATIONS = <%= (@evaluations || []).to_json %>;
@@ -175,65 +166,66 @@ const SERVER_USER_DATA = <%= (@user ? {
   progress_data: @user['progress_data'].to_s
 } : nil).to_json %>;
 
-const NEXT_RANK_INFO = {
-  C: { nextRank: 'ランクB', nextDiff: 'normal', ja: '<ruby>次<rt>つぎ</rt></ruby>のランクB（N3〜N2<ruby>相当<rt>そうとう</rt></ruby>）を<ruby>目指<rt>めざ</rt></ruby>して、まずはeasyで<ruby>評価<rt>ひょうか</rt></ruby>4.5を<ruby>達成<rt>たっせい</rt></ruby>しよう！' },
-  B: { nextRank: 'ランクA', nextDiff: 'hard', ja: '<ruby>次<rt>つぎ</rt></ruby>のランクA（N4〜N3<ruby>相当<rt>そうとう</rt></ruby>）を<ruby>目指<rt>めざ</rt></ruby>して、normalで<ruby>評価<rt>ひょうか</rt></ruby>4.5を<ruby>達成<rt>たっせい</rt></ruby>しよう！' },
-  A: { nextRank: 'MAX', nextDiff: 'hard', ja: 'ランクA<ruby>達成<rt>たっせい</rt></ruby>！hardモードで<ruby>高評価<rt>こうひょうか</rt></ruby>を<ruby>安定<rt>あんてい</rt></ruby>させて<ruby>本番<rt>ほんばん</rt></ruby>に<ruby>備<rt>そな</rt></ruby>えよう！' }
-};
+let lastSaveStatusKey = null;
+
+function stripRuby(html) {
+  return String(html || '').replace(/<rt>.*?<\/rt>/g, '').replace(/<\/?ruby>/g, '');
+}
+
+function getText(key, fallback) {
+  if (typeof window.getI18nText === 'function') {
+    const v = window.getI18nText(key);
+    if (v && v !== key) return stripRuby(v);
+  }
+  return fallback;
+}
 
 function parseJsonSafe(str, fallback = null) {
   if (!str || typeof str !== 'string') return fallback;
-  try {
-    return JSON.parse(str);
-  } catch (_) {
-    return fallback;
-  }
+  try { return JSON.parse(str); } catch (_) { return fallback; }
 }
 
 function parseScoreNumber(scoreText) {
   const text = String(scoreText || '');
   const avgMatch = text.match(/平均点\s*[:：]?\s*(\d+(?:\.\d+)?)/);
   if (avgMatch) return parseFloat(avgMatch[1]);
-
   const decimals = Array.from(text.matchAll(/(\d+\.\d+)/g))
-    .map((m) => parseFloat(m[1]))
-    .filter((v) => !Number.isNaN(v) && v >= 0.0 && v <= 5.0);
+    .map(m => parseFloat(m[1]))
+    .filter(v => !Number.isNaN(v) && v >= 0.0 && v <= 5.0);
   return decimals.length > 0 ? decimals[0] : null;
+}
+
+function formatGoalDisplayText(goal) {
+  if (goal && goal.difficulty && goal.targetScore != null) {
+    return getText('progress.goal_item_template', '面接の練習モード {difficulty} で評価 {score} 以上を取ろう！')
+      .replace('{difficulty}', goal.difficulty)
+      .replace('{score}', Number(goal.targetScore).toFixed(1));
+  }
+  return stripRuby(goal?.text || '');
 }
 
 function evaluateGoalsWithHistory(state) {
   if (!Array.isArray(state.goals) || !Array.isArray(SERVER_EVALUATIONS)) return false;
   let changed = false;
-
-  state.goals.forEach((goal) => {
+  state.goals.forEach(goal => {
     const gMode = String(goal.mode || 'practice').toLowerCase();
     const gDiff = String(goal.difficulty || '').toLowerCase();
     const gTarget = Number(goal.targetScore || 0);
     let matchedScore = null;
-
-    SERVER_EVALUATIONS.forEach((ev) => {
+    SERVER_EVALUATIONS.forEach(ev => {
       const evMode = String(ev.mode || '').toLowerCase();
       const evDiff = String(ev.difficulty || '').toLowerCase();
       const score = parseScoreNumber(ev.score_text);
-
       if (score !== null && evMode === gMode && evDiff === gDiff && score >= gTarget) {
-        if (matchedScore === null || score > matchedScore) {
-          matchedScore = score;
-        }
+        if (matchedScore === null || score > matchedScore) matchedScore = score;
       }
     });
-
     const isAchieved = matchedScore !== null;
     if (Boolean(goal.achieved) !== isAchieved) {
       goal.achieved = isAchieved;
       changed = true;
     }
-    if (matchedScore !== null && goal.bestScore !== matchedScore) {
-      goal.bestScore = matchedScore;
-      changed = true;
-    }
   });
-
   return changed;
 }
 
@@ -246,42 +238,79 @@ function loadInitialProgressState() {
     rank: SERVER_USER_DATA?.japanese_rank || 'C',
     jlptKey: SERVER_USER_DATA?.japanese_jlpt || 'n2_n1',
     goals: [
-      { id: 'c_goal_1', order: 1, prefix: '①', mode: 'practice', difficulty: 'easy', targetScore: 2.0, achieved: false, text: '面接の練習モード easy で評価 2.0 以上を取ろう！' },
-      { id: 'c_goal_2', order: 2, prefix: '②', mode: 'practice', difficulty: 'easy', targetScore: 3.0, achieved: false, text: '面接の練習モード easy で評価 3.0 以上を取ろう！' },
-      { id: 'c_goal_3', order: 3, prefix: '③', mode: 'practice', difficulty: 'easy', targetScore: 4.5, achieved: false, text: '面接の練習モード easy で評価 4.5 以上を取ろう！' }
+      { id: 'c_goal_1', order: 1, prefix: '①', mode: 'practice', difficulty: 'easy', targetScore: 2.0, achieved: false },
+      { id: 'c_goal_2', order: 2, prefix: '②', mode: 'practice', difficulty: 'easy', targetScore: 3.0, achieved: false },
+      { id: 'c_goal_3', order: 3, prefix: '③', mode: 'practice', difficulty: 'easy', targetScore: 4.5, achieved: false }
     ]
   };
 
   if (SERVER_USER_DATA?.japanese_rank) base.rank = SERVER_USER_DATA.japanese_rank;
   if (SERVER_USER_DATA?.japanese_jlpt) base.jlptKey = SERVER_USER_DATA.japanese_jlpt;
-
   if (serverNextGoal && Array.isArray(base.goals)) {
-    base.goals = base.goals.map((g) => g.id === serverNextGoal.id ? { ...g, ...serverNextGoal } : g);
+    base.goals = base.goals.map(g => g.id === serverNextGoal.id ? { ...g, ...serverNextGoal } : g);
   }
-
   return base;
 }
 
 let currentProgressState = loadInitialProgressState();
 
+function renderProgressPage() {
+  const goals = Array.isArray(currentProgressState.goals) ? currentProgressState.goals : [];
+  const achievedCount = goals.filter(g => !!g.achieved).length;
+  const rate = goals.length > 0 ? Math.round((achievedCount / goals.length) * 100) : 0;
+  const nextGoal = goals.find(g => !g.achieved) || null;
+
+  const rankCode = (currentProgressState.rank || 'C').toLowerCase();
+  const rankLabel = getText(`progress.rank_${rankCode}`, `ランク${rankCode.toUpperCase()}`);
+  const jlptKey = currentProgressState.jlptKey;
+  const jlptLabel = jlptKey ? getText(`progress.jlpt_${jlptKey}`, jlptKey) : getText('progress.not_measured', '未測定');
+
+  document.getElementById('prog-level-summary').textContent =
+    `${getText('progress.current_level_prefix', '現在の日本語レベル：')}${rankLabel}（${jlptLabel}）`;
+  document.getElementById('prog-next-rank-hint').textContent =
+    getText(`progress.next_rank_${rankCode}`, '');
+  document.getElementById('prog-rate-value').textContent = `${rate}%（${achievedCount}/${goals.length}）`;
+  document.getElementById('prog-bar-fill').style.width = `${rate}%`;
+
+  document.getElementById('prog-next-goal-box').textContent = nextGoal
+    ? `${getText('progress.next_goal_prefix', '次の目標：')}${formatGoalDisplayText(nextGoal)}`
+    : getText('progress.all_goals_achieved', '現在のランクの目標をすべて達成しました！');
+
+  document.getElementById('prog-goals-list').innerHTML = goals.map((g, idx) => `
+    <li class="goal-check-item">
+      <span><strong>${g.prefix || (idx + 1) + '.'}</strong> ${formatGoalDisplayText(g)}</span>
+      <button type="button" class="small-btn" style="background:${g.achieved ? '#059669' : '#64748b'};" onclick="toggleGoalAchieved(${idx})">
+        ${g.achieved ? getText('progress.achieved_btn', '達成済み ✓') : getText('progress.unachieved_btn', '未達成')}
+      </button>
+    </li>
+  `).join('');
+
+  if (lastSaveStatusKey) {
+    document.getElementById('prog-save-status').textContent = getText(lastSaveStatusKey, '');
+  }
+}
+
 async function syncProgressToServer() {
   const goals = Array.isArray(currentProgressState.goals) ? currentProgressState.goals : [];
-  const achievedCount = goals.filter((g) => !!g.achieved).length;
+  const achievedCount = goals.filter(g => !!g.achieved).length;
   const rate = goals.length > 0 ? Math.round((achievedCount / goals.length) * 100) : 0;
-  const nextGoal = goals.find((g) => !g.achieved) || null;
+  const nextGoal = goals.find(g => !g.achieved) || null;
+  const nextGoalText = nextGoal
+    ? formatGoalDisplayText(nextGoal)
+    : getText('progress.all_goals_achieved', '現在のランクの目標をすべて達成しました！');
 
   const progressPayload = {
     ...currentProgressState,
     achievementRate: rate,
-    nextGoalText: nextGoal ? nextGoal.text : '現在のランクの目標をすべて達成しました！',
+    nextGoalText: nextGoalText,
     updatedAt: new Date().toISOString()
   };
 
   localStorage.setItem('interview_app.level_assessment', JSON.stringify(progressPayload));
 
-  const statusEl = document.getElementById('prog-save-status');
   if (!IS_LOGGED_IN) {
-    if (statusEl) statusEl.textContent = 'ブラウザに保存しました（ログインするとアカウントにも保存されます）。';
+    lastSaveStatusKey = 'progress.saved_local';
+    renderProgressPage();
     return;
   }
 
@@ -292,18 +321,17 @@ async function syncProgressToServer() {
       body: JSON.stringify({
         japanese_rank: progressPayload.rank || '',
         japanese_jlpt: progressPayload.jlptKey || '',
-        next_goal_text: progressPayload.nextGoalText,
+        next_goal_text: nextGoalText,
         next_goal_json: nextGoal || {},
         progress_data: progressPayload
       })
     });
     const data = await res.json();
-    if (statusEl) {
-      statusEl.textContent = data.ok ? 'ログイン情報（Neon）に進捗と次の目標を保存しました！' : (data.error || '保存に失敗しました');
+    if (data.ok) {
+      lastSaveStatusKey = 'progress.saved_server';
+      renderProgressPage();
     }
-  } catch (_) {
-    if (statusEl) statusEl.textContent = '通信エラーが発生しました。';
-  }
+  } catch (_) {}
 }
 
 function toggleGoalAchieved(index) {
@@ -313,54 +341,21 @@ function toggleGoalAchieved(index) {
   syncProgressToServer();
 }
 
-function renderProgressPage() {
-  const goals = Array.isArray(currentProgressState.goals) ? currentProgressState.goals : [];
-  const achievedCount = goals.filter((g) => !!g.achieved).length;
-  const rate = goals.length > 0 ? Math.round((achievedCount / goals.length) * 100) : 0;
-  const nextGoal = goals.find((g) => !g.achieved) || null;
-  const rankCode = currentProgressState.rank || 'C';
-  const nextRankInfo = NEXT_RANK_INFO[rankCode] || NEXT_RANK_INFO.C;
-
-  document.getElementById('prog-level-summary').innerHTML =
-    `現在の日本語レベル：ランク${rankCode}（${currentProgressState.jlptKey || '未設定'}）`;
-  document.getElementById('prog-next-rank-hint').innerHTML = nextRankInfo.ja;
-  document.getElementById('prog-rate-value').textContent = `${rate}%（${achievedCount}/${goals.length}）`;
-  document.getElementById('prog-bar-fill').style.width = `${rate}%`;
-
-  document.getElementById('prog-next-goal-box').innerHTML = nextGoal
-    ? `次の目標：${nextGoal.text}`
-    : '現在のランクの目標をすべて達成しました！';
-
-  const listEl = document.getElementById('prog-goals-list');
-  listEl.innerHTML = goals.map((g, idx) => `
-    <li class="goal-check-item">
-      <span><strong>${g.prefix || (idx + 1) + '.'}</strong> ${g.text}</span>
-      <button type="button" class="small-btn" style="background:${g.achieved ? '#059669' : '#64748b'};" onclick="toggleGoalAchieved(${idx})">
-        ${g.achieved ? '達成済み ✓' : '未達成'}
-      </button>
-    </li>
-  `).join('');
-}
-
-function onProgressLanguageChange(val) {
-  localStorage.setItem('app_language', val);
-  if (typeof window.setLanguage === 'function') {
-    window.setLanguage(val);
-  }
-}
-
-document.addEventListener('DOMContentLoaded', async function () {
-  const saved = localStorage.getItem('app_language');
-  const select = document.getElementById('language-select');
-  if (saved && select) {
-    select.value = saved;
-  }
-  const updatedByHistory = evaluateGoalsWithHistory(currentProgressState);
+document.addEventListener('DOMContentLoaded', () => {
+  const updated = evaluateGoalsWithHistory(currentProgressState);
   renderProgressPage();
-  if (updatedByHistory) {
-    await syncProgressToServer();
+  if (updated) syncProgressToServer();
+
+  const select = document.getElementById('language-select');
+  if (select) {
+    select.addEventListener('change', () => {
+      setTimeout(renderProgressPage, 150);
+    });
   }
+  setTimeout(renderProgressPage, 150);
 });
+window.addEventListener('languageChanged', renderProgressPage);
 </script>
+<script src="/js/i18n.js"></script>
 </body>
 </html>
